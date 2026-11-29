@@ -31,7 +31,7 @@ approved_at: 2026-11-29
 | AC-4 | 契约闸 | `node bin/shipgate.mjs spec check` | ✔ `17 个变更契约成立`，含本 CHG |
 | AC-5 | 当前树零命中 | `node scripts/check-sensitive.mjs` | ✔ `216 files，0 命中`；真实 Windows 家目录、`/home/<真实名>`、私有卷、本机开发盘、审批 ID、handle、个人邮箱全部清零 |
 | AC-6 | migrate 缺源显式报错 | `node scripts/migrate-skillpack.mjs --apply`（无 `--src`） | ✔ 退出码 2，输出「缺少源目录：--apply 需要 --src <dir>（技能包的 .claude 目录）或环境变量 SKILLPACK_SRC。」；`--check` 仍通过 |
-| AC-7 | 历史与作者脱敏 | 发布克隆内 `node scripts/check-sensitive.mjs --all-history`；`git log --format='%an <%ae> / %cn <%ce>'` | ✔ `1 commits，0 命中`；作者=提交者=`ShipGate Maintainers <noreply@example.com>`；`git rev-list --all` = 1（旧 refs/tags 已从克隆删除后再扫） |
+| AC-7 | 历史与作者脱敏 | 本地与发布克隆内 `node scripts/check-sensitive.mjs --all-history`；`git log --format='%ae'` | ✔ 本地 `2 commits，0 命中`（`0328327` 根提交 + `4813f4d` 验收记录）；发布克隆根提交同验 0 命中；作者=提交者=`ShipGate Maintainers <noreply@example.com>`；`git rev-list --all` 仅 2（旧 tag 本地/远端均已删） |
 | AC-8 | 远端与 npm | `git push --force`；`git ls-remote --tags`；`gh run list`；`npm view` / registry HTTP | ✔ 远端已脱敏：强推 `3d9f6b1 → 0328327`；旧 tag `v0.2.1`/`v0.2.2` 已删；`v0.3.0` 已推；CI `46234530603` success、release `46234552574` success，publish 日志 `+ shipgate-cli@0.3.0`（147 files / 381 kB）。初查 registry 404 属发布处理延迟；复测 `registry.npmjs.org/shipgate-cli/0.3.0` → **HTTP 200**，`dist-tags.latest = 0.3.0` |
 | AC-9 | 质量闸 | `node bin/shipgate.mjs quality .` | ✔ `score 88 ≥ 80，无 error 级发现` |
 
@@ -50,9 +50,10 @@ approved_at: 2026-11-29
 | 项 | 值 |
 |---|---|
 | 备份 bundle | `<backup-dir>/shipgate-pre-scrub.bundle`（678 KB，**含旧敏感历史**，确认新仓库无误后删除） |
-| 远端强推 | `git push --force origin main`：`+ 3d9f6b1...0328327 main -> main (forced update)` |
+| 远端强推 | 两次：`3d9f6b1 → 0328327`（脱敏根提交）、`e072989 → 4813f4d`（修回被索引带回的未脱敏文件）；最终 `main = 4813f4d` |
 | 旧 tag 删除 | `- [deleted] v0.2.1`、`- [deleted] v0.2.2`；`git ls-remote --tags` 仅剩 `v0.3.0` |
 | `v0.3.0` 发布 | tag `0328327`；CI `46234530603` success；release `46234552574` success；npm publish 打印 `+ shipgate-cli@0.3.0`；registry 复测 `0.3.0 → HTTP 200`，`latest = 0.3.0`（初查 404 为发布处理/传播延迟） |
 | npm 旧版本 deprecate | 未执行（本机未登录）：`npm deprecate shipgate-cli@0.2.1 "脱敏重发，请升级 0.3.0"`、`npm deprecate shipgate-cli@0.2.2 "同上"` |
+| 踩坑记录 | `git reset --soft` **不重置索引**，会把并行分支的未脱敏文件带进下一次提交；正确做法是 `reset --mixed` 后再只 `git add` 目标文件。该问题已修复并强推覆盖 |
 | 本地工作区 | `git reset --soft origin/main` 后 HEAD = `0328327`（1 个提交），并行 agent 的未提交改动原样保留；本地旧对象已 gc 清理 |
 | 恢复命令（备用） | 远端回滚：`git bundle unbundle <backup-dir>/shipgate-pre-scrub.bundle` 后 `git push --force` 对应 ref（需主人授权） |
