@@ -209,27 +209,25 @@ else:
 values["ENV_TABLE"] = ("conda: " + ", ".join(conda_envs or ["未检测到"])
                        + ("\nuv python: " + ", ".join(uv_pythons[:8]) if uv_pythons else ""))
 
+# 「完整问卷见 …」由模板的 {{REFERENCE_DIR}} 行唯一提供，这里不再硬编码，
+# 否则渲染产物会连写两遍同一句（源仓 813fa10 已修，CHG-20261129-devhostinit-backup-parity）。
 if aliases:
-    d = (
+    values["PREFERENCES_SUMMARY"] = (
         "主力语言：Python + Node.js/TypeScript + R（生信出图）；Bash/批处理辅助。\n"
         "包管理器：Node 用 pnpm(>npm>bun)、Python 用 uv(>conda>pip)、R 用 renv/conda。\n"
         "领域路线图：开发/全栈、量化金融、科研、Data Science、生命科学/生信、可视化美术设计。\n"
         "日常任务：开发/调试/文档/调研/上线运维、生信分析（Seurat/Bioc/R 出图）。\n"
-        + (f"远程跳板别名（~/.ssh/config 解析）：{', '.join(aliases[:6])}。\n" if aliases else "")
-        + f"路径约定：开发 {DEV_ROOT}、学术 ~/R、MCP server 开发 {DEV_ROOT} 或 ~/mcp。\n"
-        + (f"问卷补充：{prefs_extra}\n" if prefs_extra else "")
-        + "完整问卷见 agent-reference/preferences.md，此处为常驻摘要。")
-    if aliases:
-        values["PREFERENCES_SUMMARY"] = d
+        + f"远程跳板别名（~/.ssh/config 解析）：{', '.join(aliases[:6])}。\n"
+        + f"路径约定：开发 {DEV_ROOT}、学术 ~/R、MCP server 开发 {DEV_ROOT} 或 ~/mcp。"
+        + (f"\n问卷补充：{prefs_extra}" if prefs_extra else ""))
 else:
     values["PREFERENCES_SUMMARY"] = (
         "主力语言：Python + Node.js/TypeScript + R（生信出图）；Bash/批处理辅助。\n"
         "包管理器：Node 用 pnpm(>npm>bun)、Python 用 uv(>conda>pip)、R 用 renv/conda。\n"
         "领域路线图：开发/全栈、量化金融、科研、Data Science、生命科学/生信、可视化美术设计。\n"
         "日常任务：开发/调试/文档/调研/上线运维、生信分析（Seurat/Bioc/R 出图）。\n"
-        f"路径约定：开发 {DEV_ROOT}、学术 ~/R、MCP server 开发 {DEV_ROOT} 或 ~/mcp。\n"
-        + (f"问卷补充：{prefs_extra}\n" if prefs_extra else "")
-        + "完整问卷见 agent-reference/preferences.md，此处为常驻摘要。")
+        f"路径约定：开发 {DEV_ROOT}、学术 ~/R、MCP server 开发 {DEV_ROOT} 或 ~/mcp。"
+        + (f"\n问卷补充：{prefs_extra}" if prefs_extra else ""))
 
 tpl_text = open(TEMPLATE, encoding="utf-8").read()
 full = fp.fill_template(tpl_text, values)
@@ -316,14 +314,56 @@ else:
     performance = performance.replace("{{ART_STYLE_SUMMARY}}", art_summary)
 
 # ---------- 7. 组装并写出（含备份；graph-first-gate 按 DEV_ROOT 生成）----------
+def _backup_keep():
+    """hostinit 备份保留份数（默认 1；环境变量 HOSTINIT_BACKUP_KEEP 可调）。"""
+    try:
+        return max(0, int(os.environ.get("HOSTINIT_BACKUP_KEEP", "1")))
+    except ValueError:
+        return 1
+
+def prune_backups(path, keep=None):
+    """只保留最近 keep 份 hostinit 备份，其余删除；兼容历史三种命名格式。
+
+    返回清理失败的 [(路径, 错误)]；调用方负责告警。旧备份删不掉不是致命错误，
+    但也不能静默吞掉——它意味着磁盘上仍会比预期多出备份。
+    """
+    import glob as _glob
+    if keep is None:
+        keep = _backup_keep()
+    found = set()
+    for pat in (f"{path}.hostinit-bak.*", f"{path}.hostinit-bak-*", f"{path}.hostinit-*.bak"):
+        found.update(_glob.glob(pat))
+    if len(found) <= keep:
+        return []
+    ordered = sorted(found, key=lambda f: (os.path.getmtime(f), f), reverse=True)
+    failures = []
+    for old in ordered[keep:]:
+        try:
+            os.remove(old)
+            print(f"[清旧] {old}")
+        except OSError as e:
+            failures.append((old, str(e)))
+    return failures
+
 def w(path, text, backup=False):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     if backup and os.path.exists(path):
+        # 秒级时间戳在同一秒内二次写同一目标会撞名（Windows os.rename 不覆盖），
+        # 加序号保证唯一；否则“保留最近 1 份”的备份会以崩溃形式失败。
         ts = __import__("time").strftime("%Y%m%d%H%M%S")
-        os.rename(path, f"{path}.hostinit-bak.{ts}")
+        dest = f"{path}.hostinit-bak.{ts}"
+        n = 1
+        while os.path.exists(dest):
+            dest = f"{path}.hostinit-bak.{ts}-{n}"
+            n += 1
+        os.rename(path, dest)
     with open(path, "w", encoding="utf-8", newline="\n") as f:
         f.write(text)
     print(f"[写] {path}  ({len(text)} 字符)")
+    if backup:
+        failures = prune_backups(path)
+        for old, err in failures:
+            print(f"[清旧失败] {old}: {err}", file=sys.stderr)
 
 if SCOPE_GLOBAL:
     masters = [
