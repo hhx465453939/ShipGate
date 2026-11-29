@@ -1,0 +1,54 @@
+{
+  "name": "shipgate-cli",
+  "version": "0.3.0",
+  "description": "ShipGate — the full-lifecycle gate chain for AI-written code: 31 dev skills, spec/quality/security/ship gates, hard gates, an external loop runner with file-based context memory, and one-command deployment across coding harnesses.",
+  "type": "module",
+  "bin": {
+    "shipgate": "bin/shipgate.mjs"
+  },
+  "files": [
+    "bin",
+    "src",
+    "skills",
+    "commands",
+    "agents",
+    "references",
+    "templates",
+    "assets",
+    "scripts",
+    "docs",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "doctor": "node bin/shipgate.mjs doctor",
+    "skillpack:check": "node scripts/migrate-skillpack.mjs --check",
+    "sensitive:check": "node scripts/check-sensitive.mjs"
+  },
+  "keywords": [
+    "code-quality",
+    "ai-slop",
+    "security-audit",
+    "spec-driven",
+    "coding-agent",
+    "claude-code",
+    "codex",
+    "gemini-cli",
+    "pi-agent",
+    "skills",
+    "hard-gates",
+    "gate",
+    "loop",
+    "overnight",
+    "context-memory"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hhx465453939/ShipGate.git"
+  },
+  "license": "MIT"
+}
