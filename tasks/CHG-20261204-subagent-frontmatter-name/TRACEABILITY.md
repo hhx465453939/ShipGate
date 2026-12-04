@@ -35,7 +35,7 @@ approved_at: 2026-12-04
 | AC-6 | `node bin/shipgate.mjs quality .` | ✅ 退出码 0：`score 89 ≥ 80，无 error 级发现` | 2026-12-04 |
 | AC-7 | `node bin/shipgate.mjs security .` | ✅ 退出码 0：`本地静态安全审计通过（secrets + aislop-security，扫描 234 文件，0 error）` | 2026-12-04 |
 | AC-8 | 本机部署（`npm pack` → 全局安装 → `shipgate install --harness claude`）后派发 | ✅ `sed -n '2p' ~/.claude/agents/context-builder.md` → `name: context-builder`，`debug-executor.md` → `name: debug-executor`；两份部署副本与仓库的 sha256 一致（`31a83de0f232…`、`7eab09767c67…`）；`shipgate doctor`、`shipgate status --strict` 均退出码 0。Claude Code 2.1.336 **新会话**内用 Agent 工具按名派发：`context-builder` → `OK`，`debug-executor` → `OK`。部署前就已开着的会话里派发仍报 `Agent type '…' not found`（推断：该会话启动时 `~/.claude/agents/` 尚不存在），重开会话后正常 | 2026-12-04 |
-| AC-9 | CI + release + npm | 待实测（发布后补记） | - |
+| AC-9 | 推 `main` → `ci`；推 `v0.4.1` → `release`；npm 侧核对 | ✅ `ci` run `47318526730`（`884958b`）：`verify (20)`、`verify (22)`、`verify (24)`、`quality` 四个 job 均 success；三个 Node 版本的单测都是 `tests 137 / pass 136 / fail 0 / skipped 1`，敏感扫描 `234 files，0 命中`，`✔ 迁移体检通过`，`19 个变更契约成立`，`score 89 ≥ 80`，与本机一致。`release` run `47319232905`（轻量标签 `v0.4.1` → `884958b`）：`verify`、`publish` 均 success，`npm publish` 输出 `+ shipgate-cli@0.4.1`（156 个文件，shasum `53ed939c27c6…`）。`npm view shipgate-cli@0.4.1 version` → `0.4.1`，`dist-tags.latest` 为 `0.4.1`；下载已发布的 tarball（sha1 与发布日志一致），两个 `agents/*.md` 第 2 行为 `name: …`，sha256 与仓库一致，包内 156 个文件与 `884958b` 逐字节比对无差异。npm 发布后约 2~3 分钟才可见（npm 自身提示 `Your package is being processed and may take a few minutes to become available`）。本机全局安装随后换成 npm 包：`npm i -g shipgate-cli@0.4.1` → `changed 1 package`，`shipgate install --harness claude` → skills 31 个无变化、注入 unchanged，`shipgate doctor`、`shipgate status --strict` 均退出码 0 | 2026-12-04 |
 | AC-10 | `grep -c '^\| agent 的' AGENTS.md`；`grep -c 'frontmatter 必须带' docs/HARNESS.md` | ✅ `1` / `1` | 2026-12-04 |
 
 ## 3. 影响面与回归关注
@@ -57,5 +57,5 @@ approved_at: 2026-12-04
 | 改动文件 | `agents/context-builder.md`、`agents/debug-executor.md`（frontmatter 补 `name`）· `scripts/migrate-skillpack.mjs`（抽出 `listMarkdown` / `completeFrontmatter`，`fixFrontmatter` 与 `check` 覆盖 agents）· `test/skills.test.mjs`（+1 用例）· `test/skillpack.test.mjs`（新增，3 用例）· `AGENTS.md`、`docs/HARNESS.md`（约束入文）· `package.json`（`0.4.1`） |
 | 新增契约 | `tasks/CHG-20261204-subagent-frontmatter-name/{PRD,SPEC,TRACEABILITY}.md` |
 | 本机部署 | 全局安装 0.4.1 的本地 tarball → `shipgate install --harness claude`：skills 31 个无变化、agents 2 个更新、注入区块更新为 0.4.1 |
-| 发布 | 待实测（见 AC-9） |
-| 交付状态 | 代码、文档、本机部署与本机验收（AC-1 ~ AC-8、AC-10）已完成；发布见 AC-9 |
+| 发布 | `884958b` 推 `main` → `ci` 全绿；轻量标签 `v0.4.1` → `release` 成功，`shipgate-cli@0.4.1` 已上架并逐字节核对（AC-9）。本机全局安装已从本地 tarball 换成 npm 包 |
+| 交付状态 | 全部完成：AC-1 ~ AC-10 均为实测结果 |
