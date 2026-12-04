@@ -12,8 +12,9 @@ description: ShipGate 总入口。当用户要写代码、改代码、提交、�
 | 闸 | 什么时候必须过 | 命令 | 交给谁 |
 |---|---|---|---|
 | **spec** | 任何代码改动之前 | `shipgate spec check` | `shipgate-spec` |
-| **quality** | 每次编辑后、提交前 | `shipgate quality` | `shipgate-quality` |
-| **security** | 提交前 / 发布前（人确认范围） | `shipgate security --scope <scope.md>` | `shipgate-security` |
+| **quality** | 每次编辑后、提交前 | `shipgate quality [--changes\|--staged]` | `shipgate-quality` |
+| **security（日常）** | 提交前 / 发布前（本地静态，不发包） | `shipgate security [--changes\|--staged]` | `shipgate-security` |
+| **security（外打）** | 授权漏洞挖掘（必须显式给范围） | `shipgate security --scope <scope.md>` | `shipgate-security` |
 | **ship** | 装 / 升级 / 换 harness 之后 | `shipgate status` | `shipgate-install` |
 
 ## 路由规则
@@ -21,16 +22,16 @@ description: ShipGate 总入口。当用户要写代码、改代码、提交、�
 | 用户说的是 | 先做什么 |
 |---|---|
 | "帮我加个功能 / 改这块 / 重构" | `shipgate spec check`；不过 → 走 `shipgate-spec` 补契约，再动手 |
-| "写完了 / 提交一下" | `shipgate quality`；不过 → `shipgate-quality` 处置 |
-| "要不要发布 / 提交前检查" | `shipgate quality` + `shipgate security --scope ...` |
-| "装一下 / 换个 agent / 升级" | `shipgate-install` |
+| "写完了 / 提交一下" | `shipgate quality --changes` + `shipgate security --changes`；不过 → 按对应 skill 修复 |
+| "要做外部渗透 / 漏洞挖掘" | 先确认书面范围 → `shipgate security --scope <scope.md>` → `shipgate-security` |
+| "装一下 / 换个 agent / 升级 / 装引擎" | `shipgate-install` / `shipgate engines status` |
 | "为什么没生效 / 检查一下环境" | `shipgate doctor` |
 
 ## 硬规则
 
 1. **没有契约的改动不算完成**。spec 闸不过时，先补 `PRD.md` / `SPEC.md` / `TRACEABILITY.md`，不许直接写代码。
 2. **quality 不许带病提交**。score 低于阈值或有 error 级发现，先修再交。
-3. **security 永不自动跑**。没有 `--scope` 时 ShipGate 会直接拒绝（退出码 2）；这是设计，不是故障。
+3. **security 分层红线**：日常本地静态安全审计随时可跑；外打渗透没有 `--scope` 时直接拒绝（退出码 2），主动探测永不自动执行。
 4. **退出码就是结论**：`0` 通过 / `1` 闸拦下 / `2` 用法错 / `3` 环境缺。看到非 0 先读输出，别重试同一命令。
 
 ## 别做的事

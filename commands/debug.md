@@ -3,7 +3,7 @@ description: 智能代码调试与增量开发助手 - 在充分理解项目上�
 skill-mapping: code-debugger
 ---
 
-> **Skill 映射**: 本命令 `/debug` 对应 skill 文件 `code-debugger.md`。命令名缩写是为了用户触发便利。
+> **Skill 映射**: 本命令 `/debug` 对应 skill `code-debugger`。命令名缩写是为了用户触发便利。
 
 # /debug - 智能代码调试与增量开发助手
 

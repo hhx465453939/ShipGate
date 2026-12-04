@@ -21,7 +21,14 @@ export const DEFAULTS = {
   spec: { dir: 'tasks' },
   security: { scope: null },
   update: { autoUpdate: false },
-  engines: { aislop: 'auto', cbh: 'auto', allowNpx: false },
+  engines: {
+    aislop: 'auto',
+    cbh: 'auto',
+    allowNpx: false,
+    cbhSourceDir: null,
+    githubMirrors: [],
+    pypiMirrors: [],
+  },
   // Loop Engine：进程外续航。价格缺失时金额预算会被拒绝而不是猜。
   loop: { harness: null, fallbackHarness: 'claude', compactEvery: 10, roundTimeout: '30m', pricePerMTok: null },
 };

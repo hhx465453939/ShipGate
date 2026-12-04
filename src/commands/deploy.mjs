@@ -2,13 +2,14 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { VERSION, packageRoot } from '../version.mjs';
 import { c, log, table } from '../lib/log.mjs';
-import { backupOnce, earliestBackup, exists, latestBackup, readIfExists, writeText } from '../lib/fsx.mjs';
+import { backupOnce, copyTree, earliestBackup, exists, latestBackup, readIfExists, writeText } from '../lib/fsx.mjs';
 import { ensureHarnessRecord, harnessRecord, loadManifest, saveManifest } from '../lib/state.mjs';
 import { allHarnesses, capabilities, detected, getHarness, resolveHarness, selectHarnesses } from '../harness/index.mjs';
 import { installAgents, installCommands, installSkills, listSkillNames, pruneSkills, skillsSource, auditSkillRoot, detectFlatSkillDuplicates, skillsBackupDir } from '../lib/skills.mjs';
 import { blockVersion, cursorFrontmatter, renderBlock, upsertBlock } from '../inject/render.mjs';
 import { gateStatus, installGateBundle, loadPolicy, syncPolicyToHarnesses, detectLegacyGates } from '../lib/gate.mjs';
 import { checkEngines, missingEngineHints, reportEngines, resolveAislop } from '../lib/engines.mjs';
+import { CBH_REPO_URL, checkCbhUpstream, installCbhCli, resolveCbhSource, syncCbhSource } from '../lib/cbh.mjs';
 import { runShipGate } from '../gates/ship.mjs';
 import { run } from '../lib/exec.mjs';
 import { checkLatest, checkedToday, markChecked, selfUpdate } from '../lib/update.mjs';
@@ -167,28 +168,74 @@ export function reportLegacyGates(home) {
   return findings;
 }
 
+export const AISLOP_CLI_HOOK_HARNESSES = ['claude', 'codex', 'cursor', 'gemini', 'pi'];
+export const AISLOP_PROJECT_ONLY_HOOKS = ['antigravity'];
+
+/**
+ * Install ShipGate's bundled dsh aislop-hook extension (dsh is isomorphic to pi
+ * on `tools/result`, but upstream aislop does not ship a dsh extension).
+ */
+export function installDshAislopHook(dshHarness, { dryRun = false } = {}) {
+  const src = path.join(packageRoot(), 'assets', 'dsh-extensions', 'aislop-hook');
+  if (!exists(src)) return { ok: false, action: 'missing-source', src };
+  const baseDir = dshHarness.detectPath ?? path.dirname(path.dirname(dshHarness.gateDest ?? ''));
+  if (!baseDir) return { ok: false, action: 'no-dest' };
+  const dest = path.join(baseDir, 'extensions', 'aislop-hook');
+  if (!dryRun) copyTree(src, dest);
+  return { ok: true, action: dryRun ? 'would-install' : 'installed', dest };
+}
+
 /**
  * Per-edit quality hook is opt-in: it runs aislop on every edit, which is a
  * real cost on a small machine. `--hooks` asks for it explicitly instead of
  * silently wiring a hook into the user's agent.
  */
-function installAislopHooks(ctx, harnesses) {
+export function installAislopHooks(ctx, harnesses, { dryRun = false, runFn = run } = {}) {
   const bin = resolveAislop(ctx.cwd);
   if (!bin) {
     log.warn('aislop 未安装，跳过 --hooks（先 npm i -g aislop）');
-    return;
+    return { installed: [], failed: [] };
   }
-  const supported = harnesses.map((h) => h.id).filter((id) => ['claude', 'codex', 'cursor', 'gemini'].includes(id));
-  if (supported.length === 0) {
+  const supportedCli = harnesses.map((h) => h.id).filter((id) => AISLOP_CLI_HOOK_HARNESSES.includes(id));
+  const projectOnly = harnesses.map((h) => h.id).filter((id) => AISLOP_PROJECT_ONLY_HOOKS.includes(id));
+  const dshHarness = harnesses.find((h) => h.id === 'dsh') ?? null;
+  if (supportedCli.length === 0 && !dshHarness && projectOnly.length === 0) {
     log.warn('--hooks：所选 harness 不支持 per-edit 钩子');
-    return;
+    return { installed: [], failed: [] };
   }
   log.title('per-edit quality 钩子');
-  for (const id of supported) {
-    const result = run(bin, ['hook', 'install', `--${id}`], { timeout: 120_000 });
-    if (result.ok) log.ok(`${id} 钩子已安装`);
-    else log.warn(`${id} 钩子安装失败：${(result.stderr || result.stdout).split('\n')[0]}`);
+  const installed = [];
+  const failed = [];
+  for (const id of supportedCli) {
+    if (dryRun) {
+      log.ok(`${id} 钩子（dry-run：aislop hook install --${id}）`);
+      installed.push(id);
+      continue;
+    }
+    const result = runFn(bin, ['hook', 'install', `--${id}`], { timeout: 120_000 });
+    if (result.ok) {
+      log.ok(`${id} 钩子已安装`);
+      installed.push(id);
+    } else {
+      log.warn(`${id} 钩子安装失败：${(result.stderr || result.stdout).split('\n')[0]}`);
+      failed.push(id);
+    }
   }
+  for (const id of projectOnly) {
+    log.info(c.dim(`${id}：aislop 仅支持项目级规则（写 .agents/rules/），为避免污染当前目录未自动写入；需要时在目标仓库跑 aislop hook install --${id}`));
+  }
+  if (dshHarness) {
+    const res = installDshAislopHook(dshHarness, { dryRun });
+    if (res.ok) {
+      log.ok(`dsh aislop 钩子扩展 → ${res.dest}${dryRun ? '（dry-run）' : ''}`);
+      log.info(c.dim('  在 ~/.dsh/profiles/<profile>/cordis.patch.yml 挂载：id: aislop-hook, name: "../../extensions/aislop-hook/index.js"'));
+      installed.push('dsh');
+    } else {
+      log.warn(`dsh aislop 钩子安装失败（${res.action}）`);
+      failed.push('dsh');
+    }
+  }
+  return { installed, failed };
 }
 
 export async function printUpdateHint() {
@@ -235,6 +282,18 @@ export async function doctor(ctx) {
 
   log.title('引擎');
   reportEngines(engines);
+  const cbhSource = resolveCbhSource(ctx.cfg);
+  const cbhUpstream = await checkCbhUpstream({ cfg: ctx.cfg });
+  if (cbhSource.exists) {
+    log.ok(`Claude-BugHunter 源码 ${cbhSource.skillCount} 个 skill ${c.dim(cbhSource.sourceDir)}`);
+  } else {
+    log.warn(`Claude-BugHunter 源码未预装 → shipgate engines install cbh ${c.dim(`(${CBH_REPO_URL})`)}`);
+  }
+  if (cbhUpstream?.ok && cbhUpstream.outdated) {
+    log.warn(
+      `Claude-BugHunter 上游有更新（${cbhUpstream.localHead?.slice(0, 8)} → ${cbhUpstream.remoteHead?.slice(0, 8)}）→ shipgate engines update cbh`,
+    );
+  }
   const py = engines.pythonEngine;
   if (py?.broken) {
     log.warn('AISLOP_PYTHON_ENGINE_UNUSABLE：aislop 自带的 Python 引擎与本机 GLIBC 不兼容');
@@ -257,11 +316,6 @@ export async function doctor(ctx) {
   if (gated.length) log.info(`  ${c.yellow('硬拦截')}：${gated.join(', ')}`);
   if (gatedNotInstalled.length) log.info(`  ${c.dim(`支持硬门控但未安装：${gatedNotInstalled.join(', ')}`)}`);
   if (soft.length) log.info(`  ${c.dim(`软约束：${soft.join(', ')}（skills + 注入，无进程级拦截）`)}`);
-  // zcode is deliberately not built in: a GUI IDE with its own agent kernel, and
-  // no ~/.zcode on this machine. Say so rather than silently omitting it.
-  log.info(
-    `  ${c.dim('未纳入：zcode（智谱 GUI IDE，自有内核；未探测到 ~/.zcode；出现 ~/.zcode/skills 时用 custom 接入）')}`,
-  );
 
   // Skill roots are shared, not per-harness: pi and dsh both read
   // ~/.agents/skills, which is a link to ~/.claude/skills. Dedupe by real path
@@ -401,10 +455,27 @@ export async function install(ctx) {
   const missingEngines = missingEngineHints(engines);
   reportEngines(engines, { withPath: false });
   if (missingEngines.length === 0 && !dryRun) {
-    log.info(c.dim('提示：quality 的 per-edit 钩子需显式启用 → shipgate install --hooks 或 aislop hook install --claude'));
+    log.info(c.dim('提示：per-edit quality 钩子需显式启用 → shipgate install --hooks（覆盖 claude/codex/cursor/gemini/pi/antigravity/dsh）'));
   }
 
-  if (ctx.flags.hooks && !dryRun) installAislopHooks(ctx, selected);
+  if (ctx.flags.hooks) installAislopHooks(ctx, selected, { dryRun });
+
+  if (ctx.flags['with-cbh']) {
+    if (dryRun) {
+      log.info(c.dim(`--with-cbh（dry-run）：将预装 Claude-BugHunter 源码与 cbh CLI（含国内 GitHub 镜像 fallback）`));
+    } else {
+      log.step('预装 Claude-BugHunter 源码与 cbh CLI');
+      const synced = syncCbhSource({ cfg: ctx.cfg });
+      if (!synced.ok) {
+        log.warn(`Claude-BugHunter 源码预装失败：${synced.error}`);
+      } else {
+        log.ok(`源码已就绪：${synced.dir}（源：${synced.usedUrl}）`);
+        const cli = installCbhCli(synced.dir, { cfg: ctx.cfg });
+        if (cli.ok) log.ok(`cbh CLI 已就绪（${cli.method}）`);
+        else log.warn(`cbh CLI 安装失败：${cli.error}`);
+      }
+    }
+  }
 
   if (ctx.flags['with-goal-mode']) installPiExtension(ctx, 'goal-mode', { dryRun });
   if (ctx.flags['with-auto-continue']) installPiExtension(ctx, 'auto-continue', { dryRun });
@@ -559,15 +630,23 @@ export function rollback(ctx) {
 
 export async function update(ctx) {
   const result = await checkLatest();
+  const cbhUpstream = await checkCbhUpstream({ cfg: ctx.cfg, force: Boolean(ctx.flags.check) });
   if (ctx.flags.check) {
     if (ctx.flags.json) {
-      log.plain(JSON.stringify(result, null, 2));
-    } else if (!result.ok) {
-      log.warn(`无法检查更新（${result.error}）；当前 ${VERSION}`);
-    } else if (result.outdated) {
-      log.info(`有新版本 ${result.latest}（当前 ${VERSION}）→ shipgate update`);
+      log.plain(JSON.stringify({ ...result, cbhUpstream }, null, 2));
     } else {
-      log.ok(`已是最新 ${VERSION}`);
+      if (!result.ok) {
+        log.warn(`无法检查更新（${result.error}）；当前 ${VERSION}`);
+      } else if (result.outdated) {
+        log.info(`有新版本 ${result.latest}（当前 ${VERSION}）→ shipgate update`);
+      } else {
+        log.ok(`已是最新 ${VERSION}`);
+      }
+      if (cbhUpstream?.ok && cbhUpstream.outdated) {
+        log.warn(
+          `Claude-BugHunter 上游有更新（${cbhUpstream.localHead?.slice(0, 8)} → ${cbhUpstream.remoteHead?.slice(0, 8)}）→ shipgate engines update cbh`,
+        );
+      }
     }
     return 0;
   }

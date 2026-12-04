@@ -1,5 +1,6 @@
 import { runSpecGate } from '../gates/spec.mjs';
 import { runQualityGate } from '../gates/quality.mjs';
+import { runSecurityGate } from '../gates/security.mjs';
 import { unchecked } from './task.mjs';
 
 function runShell(command, { cwd, spawn, timeout }) {
@@ -34,6 +35,15 @@ export function evaluateDod({ cwd, task, gates = [], dodCommands = [], spawn, cf
     if (!verdict.ok && verdict.code !== 3) {
       result.passed = false;
       result.reason ||= `quality 闸不通过：${verdict.summary}`;
+    }
+  }
+  if (gates.includes('security')) {
+    // Loop DoD only ever runs the local static security audit — active probing never runs unattended.
+    const verdict = runSecurityGate({ cwd, target: '.', mode: 'local', cfg });
+    result.gates.security = verdict;
+    if (!verdict.ok && verdict.code !== 3) {
+      result.passed = false;
+      result.reason ||= `security 闸不通过：${verdict.summary}`;
     }
   }
   for (const command of dodCommands) {

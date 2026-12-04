@@ -1,5 +1,7 @@
+import path from 'node:path';
 import { expand } from '../lib/cfg.mjs';
 import { exists, isSymlink, realpathOrNull } from '../lib/fsx.mjs';
+import { which } from '../lib/exec.mjs';
 
 /**
  * Built-in harness profiles: what each agent can actually consume.
@@ -97,15 +99,25 @@ export const BUILTIN = [
   {
     id: 'antigravity',
     label: 'Antigravity',
-    detect: '~/.antigravity',
-    // Agent Skills open standard: the global user-scope root is under .gemini,
-    // NOT ~/.antigravity (which only holds the IDE's own settings.json).
-    skills: '~/.gemini/antigravity/skills',
-    commands: null,
+    detect: '~/.gemini/antigravity',
+    // Unified Antigravity user-scope layout under ~/.gemini/antigravity/:
+    // global_skills/, global_workflows/, and global rules at ~/.gemini/GEMINI.md.
+    skills: '~/.gemini/antigravity/global_skills',
+    commands: '~/.gemini/antigravity/global_workflows',
     agents: null,
-    // Global rules-doc path for Antigravity is unverified; distributing skills
-    // only is honest, inventing an inject target would not be.
-    inject: null,
+    inject: '~/.gemini/GEMINI.md',
+    gate: null,
+  },
+  {
+    id: 'zcode',
+    label: 'ZCode',
+    detect: '~/.zcode',
+    // High-capability GUI/CLI agent: soft constraints only (skills + commands +
+    // AGENTS.md managed block), no process-level hard gate extension.
+    skills: '~/.zcode/skills',
+    commands: '~/.zcode/commands',
+    agents: null,
+    inject: '~/.zcode/AGENTS.md',
     gate: null,
   },
 ];
@@ -165,10 +177,20 @@ export function resolveHarness(harness) {
   };
 }
 
-export function detected(harness) {
+export function detected(harness, { whichFn = which } = {}) {
   // A harness without a detect path is user-declared (custom profile): it is
   // installable by intent, not skipped as "not on this machine".
-  return harness.detectPath ? exists(harness.detectPath) : true;
+  if (!harness.detectPath) return true;
+  if (!exists(harness.detectPath)) return false;
+  // Antigravity lives inside ~/.gemini/antigravity. A host that migrated fully
+  // to Antigravity (no ~/.gemini/skills and no `gemini` CLI binary) must not be
+  // misdetected as Gemini CLI and recreate an unused ~/.gemini/skills folder.
+  if (harness.id === 'gemini' && exists(path.join(harness.detectPath, 'antigravity'))) {
+    const hasGeminiSkills = Boolean(harness.skillsPath && exists(harness.skillsPath));
+    const hasGeminiBin = Boolean(whichFn('gemini'));
+    if (!hasGeminiSkills && !hasGeminiBin) return false;
+  }
+  return true;
 }
 
 /** Capability summary, used by --ask and doctor. */

@@ -42,6 +42,7 @@ which cbh && cbh --help                # cbh 无 --version，只能看子命令
 ## quality 闸细节
 
 - 调 `aislop scan <dir> --json`，自己按 `--min` 判定，不依赖项目 `.aislop/config.yml`。
+- 支持增量扫描：`--changes`（相对 HEAD）、`--staged`（暂存区）、`--base <ref>`（指定基准分支）。
 - `scoreable: false`（引擎未跑起来）按不通过处理，summary 里列出 `coverage.failedEngines`。
 - 阈值优先级：`--min` > 项目 `.shipgate/config.json` > 全局配置 > 80。
 
@@ -58,12 +59,23 @@ which cbh && cbh --help                # cbh 无 --version，只能看子命令
 
 典型根因（实测）：aislop 0.23.0 的 `tools/python/linux-x64/aislop-python` 要求 GLIBC ≥ 2.34。Ubuntu 20.04（2.31）上它静默失败，ruff 输出为空 → aislop 记一条 `ruff/engine-error`。处置：`chmod a-x <该二进制>`（回退到 PATH 上的 ruff），`shipgate doctor` 会在引擎节直接报 `AISLOP_PYTHON_ENGINE_UNUSABLE` 并给出带绝对路径的命令。
 
-## security 闸细节
+## security 闸细节（双模式）
 
-- 只做**前置合规校验**：scope 存在、非空、有范围段落、cbh 在。
-- 不自动发探测包（红线）。通过后打印 `cbh recon/surface/classify/triage` 的下一步。
-- cbh 实际子命令：`recon` / `surface` / `diff` / `classify` / `triage` / `report` / `scope`；**没有 `--version`**（查版本用 `pip show claude-bughunter`）。
-- 想把它变成自动扫描器是错的：主动探测在错误范围上会构成违法。
+### 1. 日常本地静态安全审计（默认：`shipgate security [dir]`）
+
+- 绝不发外网包，支持 `--changes` / `--staged` / `--base <ref>`，也可接入 `shipgate loop` DoD。
+- 执行三层检查：
+  1. 内置高危凭据/私钥/连接串明文密码扫描（零依赖，非 git 目录也可跑）；
+  2. `aislop` 静态 `security/*` 规则（硬编码密钥、SQL/Shell 注入、`eval`、XSS、不安全反序列化、漏洞依赖）；
+  3. 生态与可选工具探测（lockfile、`gitleaks`、`semgrep`、`pip-audit`）。
+- 发现任何 error 级漏洞或明文凭据 → 退出码 `1` 拦截。
+
+### 2. 外打渗透专项模式（`shipgate security --scope <scope.md>` / `--pentest`）
+
+- 强红线：无 `--scope` 直接拒绝（退出码 `2`）；永不自动发探测包、永不挂自动钩子。
+- 校验 scope 存在、非空、有范围段落，并核查 `cbh` CLI、本机预装的 `Claude-BugHunter` 源码与 85 个 `hunt-*` skill 目录（`~/.config/shipgate/engines/claude-bughunter`，兼容复用 `~/.local/src/Claude-BugHunter`）、外打配套侦察工具（`subfinder`、区分 Python/Go 版的 `httpx`）及上游更新提醒。
+- 一键预装与更新：`shipgate engines install cbh` / `shipgate engines update cbh`（内置国内 GitHub 镜像 + PyPI fallback）。
+- `cbh` 实际子命令：`recon` / `surface` / `diff` / `classify` / `triage` / `report` / `scope`；**没有 `--version`**（查版本用 `pip show claude-bughunter`）。
 
 ## ship 闸细节
 

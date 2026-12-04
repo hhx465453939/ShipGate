@@ -19,9 +19,19 @@ function parseJsonPayload(stdout) {
  * scoreable === false is a failure, never a pass: a scan that could not run the
  * lint engine must not be reported as green.
  */
-export function runQualityGate({ cwd = process.cwd(), target = '.', min = 80, timeout = 900_000 } = {}) {
+export function runQualityGate({
+  cwd = process.cwd(),
+  target = '.',
+  min = 80,
+  changes = false,
+  staged = false,
+  base = null,
+  timeout = 900_000,
+  runFn = run,
+  resolveBin = resolveAislop,
+} = {}) {
   const scanDir = path.resolve(cwd, target);
-  const bin = resolveAislop(cwd);
+  const bin = resolveBin(cwd);
 
   if (!bin) {
     return {
@@ -41,8 +51,13 @@ export function runQualityGate({ cwd = process.cwd(), target = '.', min = 80, ti
   // declared as dependencies here — the zero-dependency rule is exactly why
   // they are vendored. Scoring them would report the upstream design as our
   // slop and push someone to fork it.
-  const excludes = ['assets/pi-gate', 'assets/gates', 'assets/pi-extensions'];
-  const result = run(bin, ['scan', scanDir, '--json', ...excludes.flatMap((p) => ['--exclude', p])], { timeout });
+  const excludes = ['assets/pi-gate', 'assets/gates', 'assets/pi-extensions', 'assets/dsh-extensions'];
+  const scope = staged ? 'staged' : changes ? 'changes' : 'full';
+  const args = ['scan', scanDir, '--json', ...excludes.flatMap((p) => ['--exclude', p])];
+  if (staged) args.push('--staged');
+  else if (changes) args.push('--changes');
+  if (base) args.push('--base', String(base));
+  const result = runFn(bin, args, { timeout });
   const data = parseJsonPayload(result.stdout);
 
   if (!data) {
@@ -114,6 +129,8 @@ export function runQualityGate({ cwd = process.cwd(), target = '.', min = 80, ti
       score: data.score,
       label: data.label,
       min,
+      scope,
+      base: base ?? null,
       errorCount: errors.length,
       totalFindings: diagnostics.length,
       engineVersion: data.cliVersion,

@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
-import { allHarnesses, capabilities, resolveHarness } from '../src/harness/index.mjs';
+import { allHarnesses, capabilities, detected, resolveHarness } from '../src/harness/index.mjs';
 import { DEFAULTS } from '../src/lib/cfg.mjs';
 import { detectLegacyGates } from '../src/lib/gate.mjs';
 import { installSkills, detectFlatSkillDuplicates } from '../src/lib/skills.mjs';
@@ -33,13 +33,17 @@ test('kimi：skills 与注入落在 ~/.kimi-code，无 commands/agents/gate', ()
   assert.ok(h.injectPath.endsWith(path.join('.kimi-code', 'AGENTS.md')));
 });
 
-test('antigravity：skills 落在 ~/.gemini/antigravity/skills，不猜注入路径', () => {
+test('antigravity：统一 .gemini/antigravity 路径，含 global_skills / global_workflows / GEMINI.md，不建硬门控', () => {
   const h = builtin('antigravity');
   const caps = capabilities(h);
   assert.equal(caps.skills, true);
-  assert.equal(caps.inject, false, '全局规则文档路径未验证，不得编造');
-  assert.equal(caps.gate, false);
-  assert.ok(h.skillsPath.endsWith(path.join('.gemini', 'antigravity', 'skills')));
+  assert.equal(caps.commands, true);
+  assert.equal(caps.inject, true);
+  assert.equal(caps.gate, false, '高智能体不建硬门控');
+  assert.ok(h.detectPath.endsWith(path.join('.gemini', 'antigravity')));
+  assert.ok(h.skillsPath.endsWith(path.join('.gemini', 'antigravity', 'global_skills')));
+  assert.ok(h.commandsPath.endsWith(path.join('.gemini', 'antigravity', 'global_workflows')));
+  assert.ok(h.injectPath.endsWith(path.join('.gemini', 'GEMINI.md')));
 });
 
 test('dsh 的 skills 落点是与 pi 共享的 ~/.agents/skills（不是 ~/.dsh/skills）', () => {
@@ -54,9 +58,38 @@ test('dsh 的 skills 落点是与 pi 共享的 ~/.agents/skills（不是 ~/.dsh/
   assert.equal(dsh.skillsPath, pi.skillsPath, '跟随链接后的真实落点也必须一致');
 });
 
-test('zcode 不纳入内置（未装 + GUI IDE 自有内核）', () => {
-  const ids = allHarnesses(DEFAULTS).map((h) => h.id);
-  assert.equal(ids.includes('zcode'), false);
+test('gemini：仅存在 ~/.gemini/antigravity 且无 skills 与 gemini CLI 时不误探测为 Gemini CLI', () => {
+  const home = tmp('sg-agy-only-');
+  const gemDir = path.join(home, '.gemini');
+  fs.mkdirSync(path.join(gemDir, 'antigravity'), { recursive: true });
+  const gem = resolveHarness({
+    id: 'gemini',
+    label: 'Gemini CLI',
+    detect: gemDir,
+    skills: path.join(gemDir, 'skills'),
+    commands: null,
+    agents: null,
+    inject: path.join(gemDir, 'GEMINI.md'),
+    gate: null,
+  });
+  assert.equal(detected(gem, { whichFn: () => null }), false, '已迁至 Antigravity 的机器不得误判为 Gemini CLI');
+  assert.equal(detected(gem, { whichFn: () => '/usr/bin/gemini' }), true, '存在 gemini 二进制时应正常探测');
+  fs.mkdirSync(path.join(gemDir, 'skills'), { recursive: true });
+  assert.equal(detected(gem, { whichFn: () => null }), true, '存在 ~/.gemini/skills 时应正常探测');
+});
+
+test('zcode 纳入内置软约束 harness（skills + commands + AGENTS.md，无硬门控）', () => {
+  const h = builtin('zcode');
+  assert.ok(h, 'zcode 应在内置列表内');
+  const caps = capabilities(h);
+  assert.equal(caps.skills, true);
+  assert.equal(caps.commands, true);
+  assert.equal(caps.inject, true);
+  assert.equal(caps.gate, false, 'ZCode 走软约束，不装硬门控');
+  assert.ok(h.detectPath.endsWith('.zcode'));
+  assert.ok(h.skillsPath.endsWith(path.join('.zcode', 'skills')));
+  assert.ok(h.commandsPath.endsWith(path.join('.zcode', 'commands')));
+  assert.ok(h.injectPath.endsWith(path.join('.zcode', 'AGENTS.md')));
 });
 
 test('skills 路径是链接时跟随到真实目标，并标记 followed', () => {

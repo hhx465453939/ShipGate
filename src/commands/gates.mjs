@@ -6,8 +6,8 @@ import { checkEngines, missingEngineHints } from '../lib/engines.mjs';
 
 const GATE_ROWS = [
   ['spec', '任何代码改动之前', 'shipgate spec check', '内置（CHG 三件套）'],
-  ['quality', '每次编辑后 / 提交前', 'shipgate quality', 'aislop（外部依赖）'],
-  ['security', '提交前 / 发布前（显式）', 'shipgate security --scope <file>', 'cbh（外部依赖）'],
+  ['quality', '每次编辑后 / 提交前', 'shipgate quality [--changes|--staged]', 'aislop（外部依赖）'],
+  ['security', '提交前（本地） / 外打（--scope）', 'shipgate security | --scope <file>', '内置+aislop / cbh'],
   ['ship', '装 / 升级 / 换 harness 后', 'shipgate status', '内置（manifest 校验）'],
 ];
 
@@ -62,6 +62,10 @@ function emitVerdict(ctx, verdict) {
     }
     if (!verdict.ok && verdict.evidence?.install) log.info(`  → ${verdict.evidence.install}`);
     if (!verdict.ok && verdict.evidence?.example) log.info(`  → 例：${verdict.evidence.example}`);
+    if (verdict.ok && Array.isArray(verdict.evidence?.next)) {
+      log.info('  下一步：');
+      for (const step of verdict.evidence.next) log.info(`    ${c.dim(step)}`);
+    }
   }
   return verdict.code;
 }
@@ -74,10 +78,36 @@ export function specGate(ctx) {
 export function qualityGate(ctx) {
   const target = ctx.args[0] ?? '.';
   const min = Number.parseInt(ctx.flags.min ?? ctx.cfg.quality.min, 10);
-  return emitVerdict(ctx, runQualityGate({ cwd: ctx.cwd, target, min }));
+  return emitVerdict(
+    ctx,
+    runQualityGate({
+      cwd: ctx.cwd,
+      target,
+      min,
+      changes: Boolean(ctx.flags.changes),
+      staged: Boolean(ctx.flags.staged),
+      base: typeof ctx.flags.base === 'string' ? ctx.flags.base : null,
+    }),
+  );
 }
 
 export function securityGate(ctx) {
-  const scope = ctx.flags.scope ?? ctx.cfg.security?.scope ?? null;
-  return emitVerdict(ctx, runSecurityGate({ cwd: ctx.cwd, scope, dryRun: Boolean(ctx.flags['dry-run']) }));
+  const target = ctx.args[0] ?? '.';
+  const scope = typeof ctx.flags.scope === 'string' ? ctx.flags.scope : ctx.flags.pentest ? (ctx.cfg.security?.scope ?? null) : null;
+  const mode = typeof ctx.flags.mode === 'string' ? ctx.flags.mode : null;
+  return emitVerdict(
+    ctx,
+    runSecurityGate({
+      cwd: ctx.cwd,
+      target,
+      scope,
+      mode,
+      pentest: Boolean(ctx.flags.pentest),
+      changes: Boolean(ctx.flags.changes),
+      staged: Boolean(ctx.flags.staged),
+      base: typeof ctx.flags.base === 'string' ? ctx.flags.base : null,
+      dryRun: Boolean(ctx.flags['dry-run']),
+      cfg: ctx.cfg,
+    }),
+  );
 }

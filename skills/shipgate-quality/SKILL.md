@@ -37,16 +37,19 @@ npm i -g aislop
 ## 命令
 
 ```bash
-shipgate quality                    # 本仓库，阈值来自 .shipgate/config.json 或默认 80
-shipgate quality src --min 90        # 指定目录与阈值
-shipgate quality --json              # 机器可读 Verdict
+shipgate quality                        # 本仓库全仓，阈值来自 .shipgate/config.json 或默认 80
+shipgate quality --changes              # 仅扫相对 HEAD 改动的文件（大仓提交前推荐）
+shipgate quality --staged               # 仅扫 git 暂存区
+shipgate quality --changes --base main  # 相对指定基准分支增量扫描
+shipgate quality src --min 90           # 指定目录与阈值
+shipgate quality --json                 # 机器可读 Verdict
 
-aislop scan . -d                    # 人读明细
-aislop fix                          # 自动修（可逆）
-aislop fix -f                       # 激进修复：依赖、未用文件
-aislop agent                         # 交给本地 agent 在隔离 worktree 修
-aislop ci                            # CI 模式（项目自带阈值）
-aislop hook install --claude         # 每次编辑后跑
+aislop scan . -d                        # 人读明细
+aislop fix                              # 自动修（可逆）
+aislop fix -f                           # 激进修复：依赖、未用文件
+aislop agent                            # 交给本地 agent（支持 pi / claude / codex）在隔离 worktree 修
+aislop ci                               # CI 模式（项目自带阈值）
+shipgate install --hooks                # 为所选 harness 一键装 per-edit 钩子（含 claude/codex/cursor/gemini/pi/antigravity/dsh）
 ```
 
 ## 判定

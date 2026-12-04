@@ -11,7 +11,8 @@
 | `gemini` | Gemini CLI | `~/.gemini` | `~/.gemini/skills` | — | — | `~/.gemini/GEMINI.md` | — |
 | `cursor` | Cursor | `~/.cursor` | `~/.cursor/skills` | — | — | `~/.cursor/rules/shipgate.mdc` | — |
 | `kimi` | Kimi Code | `~/.kimi-code` | `~/.kimi-code/skills` | —（官方不支持 Claude commands） | — | `~/.kimi-code/AGENTS.md` | — |
-| `antigravity` | Antigravity | `~/.antigravity` | `~/.gemini/antigravity/skills` | — | — | —（全局规则路径未验证） | — |
+| `antigravity` | Antigravity | `~/.gemini/antigravity` | `~/.gemini/antigravity/global_skills` | `~/.gemini/antigravity/global_workflows` | — | `~/.gemini/GEMINI.md` | — |
+| `zcode` | ZCode | `~/.zcode` | `~/.zcode/skills` | `~/.zcode/commands` | — | `~/.zcode/AGENTS.md` | — |
 
 ### Cursor 的 skills 依据（2026-11-28 实测）
 
@@ -30,23 +31,28 @@
 1. `shipgate doctor` 引擎节全绿、且没提示「bin 目录不在 PATH」；
 2. 各 harness 的 skills 根里都有这两份 skill（`shipgate status` 的 skills 列不为 0）。
 
-### 未纳入：ZCode
+### ZCode 接入说明
 
-ZCode 是智谱的 GUI IDE，**本机未安装**（无 `~/.zcode`），且 3.0 起切换自有 Agent 内核、不再内置其他 Agent 适配。当前的诚实处理是**不假装支持**：
+ZCode 是高频使用的高智能体，已正式纳入内置软约束 harness（不安装硬门控扩展）：
 
-- `shipgate doctor` 不会列出 zcode（未探测到）。
-- 若将来机器上出现 `~/.zcode/skills`，按下面的「自定义 harness」用 `custom` 配置接入，不改代码。
-- 探测方式：`ls -d ~/.zcode ~/AppData/Roaming/ZCode 2>/dev/null`。
+- 探测：`~/.zcode`
+- 分发：`~/.zcode/skills`（31 个 skill）+ `~/.zcode/commands`（24 个命令）+ `~/.zcode/AGENTS.md`（ShipGate 托管区块）
 
-### Antigravity 的两个路径别混
+### Antigravity 统一路径说明
 
 | 用途 | 路径 |
 |---|---|
-| 全局 skills（ShipGate 写这里） | `~/.gemini/antigravity/skills/<name>/SKILL.md` |
-| 项目级 skills | `<repo>/.agent/skills/` |
-| IDE 自身设置 | `~/.antigravity/settings.json`（不入本工具受管） |
+| 探测根目录 | `~/.gemini/antigravity` |
+| 全局 Skills（ShipGate 写这里） | `~/.gemini/antigravity/global_skills/<name>/SKILL.md` |
+| 全局 Workflows（ShipGate 分发 commands） | `~/.gemini/antigravity/global_workflows/` |
+| 全局 Rules（ShipGate 维护托管区块） | `~/.gemini/GEMINI.md` |
+| 项目级 Skills / Workflows / Rules | `<repo>/.agent/skills/` · `<repo>/.agent/workflows/` · `<repo>/.agent/rules/` |
 
 注意单复数：Antigravity 项目级是 **`.agent`**，pi/dsh 的共享技能根是 **`.agents`**，两者不是同一个目录。
+
+### `aislop` per-edit 钩子覆盖
+
+`shipgate install --hooks` 为 `claude` / `codex` / `cursor` / `gemini` / `pi` / `antigravity` 调用 `aislop hook install --<id>`；同时为 `dsh` 安装 ShipGate 自带的 `~/.dsh/extensions/aislop-hook/` 扩展（与 pi 的 `tool_result` 事件同构，按需在 `cordis.patch.yml` 挂载）。
 
 能力缺失不是缺陷：harness 没有对应目录就跳过，并在输出里写明「commands 跳过：harness 无 commands 目录」，不静默。
 

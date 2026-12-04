@@ -1,284 +1,247 @@
-# ShipGate
+<div align="center">
 
-**全周期代码开发的技能与闸门分发器。** 一条命令把 31 个开发 skill、4 道闸、硬门控，装到你用的每一个编码 agent 上。
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./assets/banner-dark.png" />
+  <source media="(prefers-color-scheme: light)" srcset="./assets/banner.png" />
+  <img src="./assets/banner.png" alt="ShipGate — The full-lifecycle gate chain for AI-written code" width="100%" />
+</picture>
 
-> **把下面这段原样丢给你的编码 agent**（Claude Code / Codex / Gemini CLI / pi / dsh）：
->
-> ```text
-> 读 https://github.com/hhx465453939/ShipGate 这个仓库，按 README「一键部署」把 ShipGate
-> 装到我这台机器上：skills + commands + agents + 对应 harness 的硬门控 + 全局注入文档。
-> 装之前先跑 npx shipgate-cli install --dry-run 给我看会动哪些文件，我确认后再真装。
-> 装完把所有选择、写了哪些路径、装了多少个 skill 报给我。
-> ```
->
-> agent 会执行 `npx shipgate-cli install --ask`，列出它在你机器上探测到的 agent，让你勾选，再确认写入。
+<br />
+<br />
 
-安装后的效果：任何 agent 打开就问自己「这活该走哪道闸」，改代码前有契约、编辑后有质量闸、提交前有安全闸。
+**One zero-dependency CLI to deploy 31 engineering skills, 4 deterministic gates, process-level hard gates, resilient engine management, and an out-of-process overnight loop runner across every coding agent you use.**
+
+<p>
+  <strong>English</strong> &nbsp;·&nbsp; <a href="./README.zh-CN.md">简体中文</a>
+</p>
+
+<p>
+  <a href="https://www.npmjs.com/package/shipgate-cli"><img src="https://img.shields.io/npm/v/shipgate-cli?style=flat-square&color=D93025&labelColor=111315&label=npm" alt="npm version" /></a>
+  <a href="https://github.com/hhx465453939/ShipGate/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/hhx465453939/ShipGate/ci.yml?style=flat-square&labelColor=111315&color=111315&label=ci" alt="CI status" /></a>
+  <img src="https://img.shields.io/badge/node-%3E%3D20-111315?style=flat-square&labelColor=111315" alt="Node >= 20" />
+  <img src="https://img.shields.io/badge/runtime%20deps-0-111315?style=flat-square&labelColor=111315" alt="Zero Dependencies" />
+  <img src="https://img.shields.io/badge/harnesses-9%20built--in-111315?style=flat-square&labelColor=111315" alt="9 Harnesses" />
+  <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-111315?style=flat-square&labelColor=111315" alt="MIT License" /></a>
+</p>
+
+<p>
+  <a href="#agent-first-deployment">Quick Start</a> &nbsp;/&nbsp;
+  <a href="#the-four-gates">Four Gates</a> &nbsp;/&nbsp;
+  <a href="#dual-mode-security--resilient-engine-management">Security &amp; cbh</a> &nbsp;/&nbsp;
+  <a href="#harness-matrix--gate-tiering">9 Harnesses</a> &nbsp;/&nbsp;
+  <a href="#out-of-process-overnight-loop--context-memory">Loop Engine</a> &nbsp;/&nbsp;
+  <a href="#31-full-lifecycle-engineering-skills">31 Skills</a>
+</p>
+
+</div>
 
 ---
 
-## 一键部署
+## Why ShipGate
+
+AI coding agents write fast — and just as fast they skip contracts, leave silent slop, drift across tools, and lose state on long runs. Most guardrails live scattered in per-agent dotfiles that silently rot within a week.
+
+ShipGate consolidates the entire delivery pipeline into **one deterministic, zero-dependency gate chain**:
+
+```text
+  01 / SPEC           02 / QUALITY           03 / SECURITY            04 / SHIP
+  ┌───────────────┐   ┌──────────────────┐   ┌────────────────────┐   ┌──────────────────┐
+  │ CHG Contract  │──▶│ Anti-Slop Score  │──▶│ Local SAST / Keys  │──▶│ Manifest & Drift │
+  │ PRD+SPEC+TR   │   │ aislop (--staged)│   │ + Pentest (--scope)│   │ 9 Harnesses Sync │
+  └───────────────┘   └──────────────────┘   └────────────────────┘   └──────────────────┘
+    before edit         per edit / pre-PR      pre-PR / authorized      install / upgrade
+```
+
+> **Exit code is the verdict.** `0` pass · `1` gate blocked · `2` usage / missing scope · `3` environment or engine missing. No silent passes. No fake greens.
+
+---
+
+## Agent-First Deployment
+
+Paste this directly into **Claude Code, Codex, Antigravity, ZCode, Cursor, pi, or dsh**:
+
+```text
+Read https://github.com/hhx465453939/ShipGate and deploy ShipGate to this machine:
+1. Run `npx shipgate-cli install --dry-run` first and show me the exact paths it will touch.
+2. After I confirm, install globally (`npm i -g shipgate-cli`) and run:
+   `shipgate install --yes --hooks --with-cbh`
+   (Note: `shipgate engines install cbh` automatically falls back across GitHub & China mirrors plus PyPI mirrors; override if needed with `SHIPGATE_GITHUB_MIRROR=https://ghfast.top/`.)
+3. Run `shipgate doctor` and `shipgate engines status`, then report installed harnesses, skill counts, hook status, and any gaps.
+```
+
+Or run it directly in three commands:
 
 ```bash
-# 1) 交互式（推荐）：列出探测到的 agent，逐个确认
-npx shipgate-cli install --ask
-#    ↑ 也可以从源码直接装（效果完全一致，适合改代码时）：
-#    git clone https://github.com/hhx465453939/ShipGate.git && cd ShipGate
-#    node bin/shipgate.mjs install --ask
-
-# 2) 全局固定安装（长期用，别每次 npx）
 npm i -g shipgate-cli
-shipgate install --ask
-
-# 3) 非交互 / CI
-shipgate install --yes
-shipgate install --harness claude,pi,codex
-shipgate install --dry-run        # 只看计划，不写盘
+shipgate install --ask --hooks --with-cbh   # interactive selection + per-edit hooks + local cbh source
+shipgate doctor                             # verify skills, blocks, hard gates, engines & upstream status
 ```
 
-> 包名 `shipgate-cli`，安装后的命令仍是 `shipgate`。发版走 CI（推 `v*` tag 或手动 dispatch），流程与 `NPM_TOKEN` 配置见下文「发版与 CI/CD」。当前发布物：含 31 个 skill，`bin/shipgate.mjs` 权限 0755。
-
-引擎（ShipGate 只检查，不替你装）：
-
-```bash
-npm i -g aislop                                                      # quality 闸
-
-# security 闸：cbh（Claude-BugHunter，零依赖，Python 3.9+）
-# 有 pipx 的机器一步搞定：
-#   pipx install git+https://github.com/elementalsouls/Claude-BugHunter
-# 没有 pipx（本机实测）：先 clone 再本地装，两个坑一次绕开
-#   —— 默认 pip 镜像可能返回空版本表；pip install git+… 会在 build isolation 里 checkout 失败
-git clone --depth 1 https://github.com/elementalsouls/Claude-BugHunter ~/.local/src/Claude-BugHunter
-python3 -m pip install --user -i https://pypi.org/simple ~/.local/src/Claude-BugHunter
-#   Windows PowerShell：路径写 "$HOME\.local\src\Claude-BugHunter"，python3 换 python
-```
-
-装完自检（两个引擎都装在 PATH 上一次，所有 harness 的 shell 都能调）：
-
-```bash
-shipgate doctor      # 引擎节：应该两行都是 ✔，并打印绝对路径
-which aislop && aislop doctor      # 四个引擎全 ready
-which cbh && cbh --help            # 子命令：recon/surface/diff/classify/triage/report/scope
-```
-
-`cbh` 没有 `--version` 开关，doctor 会写「(无版本开关)」；查版本用 `pip show claude-bughunter`。
-
-## 装了之后拿到什么
-
-| 项 | 数量 | 落到哪 |
-|---|---|---|
-| 开发 skill | **31**（26 个全周期 + 5 个闸用法） | `<harness>/skills/` |
-| slash command | **24** | `~/.claude/commands/`（仅 Claude Code 支持） |
-| subagent | **2**（context-builder / debug-executor） | `~/.claude/agents/` |
-| 硬门控 | pi / dsh 类才装 | `~/.pi/agent/extensions/enforce-rules/` |
-| 注入文档 | 托管区块 | `~/.claude/CLAUDE.md`、`~/.codex/AGENTS.md`、`~/.gemini/GEMINI.md`、`~/.pi/agent/APPEND_SYSTEM.md`、`~/.cursor/rules/shipgate.mdc` |
-
-### 31 个 skill 按阶段分
-
-| 阶段 | skill |
+| Safety Guarantee | How It Works |
 |---|---|
-| 需求 | `intent-grill` · `prd` · `project-health-audit` |
-| 契约 | `ai-spec` · `shipgate-spec` |
-| 实现 | `goal-driven-development` · `ralph` · `ralph-yolo` · `loop-engineer` · `api-first-modular` · `codebase-context` |
-| 调试 | `code-debugger` · `debug-ui` · `dev-env-scan` |
-| 审查 | `code-review` · `security-audit` · `ux-experience-audit` · `shipgate-quality` · `shipgate-security` |
-| 收尾 | `iteration-manager` · `nodejs-npm-auto-release` · `gh-actions-architect` · `fork-sync` |
-| **续航与记忆** | `loop-runner` · `shipgate-context-compact` · `subagent-contract` · `overnight-playbook` |
-| 环境与元能力 | `dev-host-init` · `discover-skill-opportunities` · `shipgate` · `shipgate-install` |
+| **Non-destructive inject** | Never overwrites your `CLAUDE.md`, `AGENTS.md`, or `GEMINI.md` — only updates `<!-- shipgate:begin v4 --> ... <!-- shipgate:end -->` |
+| **Daily auto-backup** | Creates `*.shipgate-bak.<date>` before first edit; revert anytime via `shipgate rollback <id>` or `shipgate revoke <id>` |
+| **Idempotent & auditable** | Every skill is hash-verified against `.shipgate` manifest; `shipgate status --strict` fails on any drift |
 
-## 四道闸
+---
 
-| 闸 | 什么时候过 | 命令 | 引擎 |
-|---|---|---|---|
-| **spec** | 任何代码改动之前 | `shipgate spec check` | 内置（校验 `tasks/CHG-*/` 三件套） |
-| **quality** | 每次编辑后 / 提交前 | `shipgate quality` | [aislop](https://github.com/scanaislop/aislop)（50+ 规则 / 12 语言） |
-| **security** | 提交前 / 发布前（显式） | `shipgate security --scope <file>` | [cbh](https://github.com/elementalsouls/Claude-BugHunter) |
-| **ship** | 装 / 升级 / 换 harness | `shipgate status` | 内置（manifest 校验） |
+## The Four Gates
 
-退出码就是结论：`0` 通过 / `1` 闸拦下 / `2` 用法错 / `3` 环境缺。
+| Gate | Trigger | Command | Engine | Blocks On |
+|---|---|---|---|---|
+| **`spec`** | Before any non-trivial edit | `shipgate spec check [dir]` | Built-in | Missing `PRD`/`SPEC`/`TRACEABILITY`, `draft` status, or missing acceptance criteria |
+| **`quality`** | After edits / before commit | `shipgate quality [--changes\|--staged]` | [`aislop`](https://github.com/scanaislop/aislop) | Score `< min` (default `80`), any `error` finding, or unrunnable engine (`scoreable=false` → exit `3`) |
+| **`security` (Local)** | Before commit / PR / loop DoD | `shipgate security [--changes\|--staged]` | Built-in + `aislop` `security/*` | Plaintext private keys, leaked API tokens, credential URLs, injection/XSS/eval errors (**zero outbound packets**) |
+| **`security` (Pentest)** | Authorized external testing only | `shipgate security --scope <scope.md>` | [`Claude-BugHunter`](https://github.com/elementalsouls/Claude-BugHunter) (`cbh`) | Missing or invalid `--scope` → exit `2`; missing `cbh` → exit `3`. **Never runs automatically** |
+| **`ship`** | After install / upgrade / harness change | `shipgate doctor` / `shipgate status --strict` | Built-in | Skill drift, stale inject block version, or incomplete gate bundle |
 
-## harness 矩阵与门控分级
-
-| harness | skills | commands | agents | 注入 | 门控 |
-|---|---|---|---|---|---|
-| Claude Code | ✓ | ✓ | ✓ | `CLAUDE.md` | 软约束 |
-| pi agent | ✓ | ✓（prompts） | — | `APPEND_SYSTEM.md` | **硬拦截** |
-| dsh | ✓ | — | — | `AGENTS.md` | **硬拦截** |
-| Codex CLI | ✓ | — | — | `AGENTS.md` | 软约束 |
-| Gemini CLI | ✓ | — | — | `GEMINI.md` | 软约束 |
-| Cursor | — | — | — | `rules/shipgate.mdc` | 软约束 |
-| Kimi Code | ✓ | — | — | `AGENTS.md` | 软约束 |
-| Antigravity | ✓（`~/.gemini/antigravity/skills`） | — | — | —（全局规则路径未验证） | 软约束 |
-| ZCode | 未纳入 | — | — | — | （GUI IDE，本机未装，自有内核） |
-| 自定义（dsh 等） | 配置 | 配置 | 配置 | 配置 | 可选硬拦截 |
-
-**说清楚**：只有自由度高的 harness（pi / dsh）能装进程级硬门控——破坏性命令、跳层直读会被真的拦下。Claude Code / Codex / Gemini / Cursor / Kimi / Antigravity 没有对应的 hook 面，ShipGate 给它们 skill + 注入，不假装有硬门控。
-
-接新 agent 不改代码：
-
-```jsonc
-// ~/.config/shipgate/config.json
-{
-  "harnesses": ["claude", "pi"],
-  "custom": {
-    "dsh": {
-      "label": "DSH",
-      "detect": "~/.dsh",
-      "skills": "~/.dsh/skills",
-      "inject": "~/.dsh/AGENTS.md",
-      "gate": { "dest": "~/.dsh/extensions/enforce-rules", "kind": "dsh" }
-    }
-  }
-}
-```
-
-## 彻夜续航与记忆（Loop Engine + CML）
-
-进程外 runner：套在任何 harness 外面，反复驱动 agent 直到 DoD 达成。不依赖 hook 面，所以 pi / dsh / Claude Code / Codex / Gemini 共用同一套。
+### Fast Incremental Quality Checks
 
 ```bash
-shipgate loop --task TASK.md --budget 8h --overnight   # 彻夜跑
-shipgate loop --resume                                  # kill 后一条命令继续
-shipgate loop status                                    # 轮次 / 预算余量 / 卡死计数
-shipgate context compact --deep                         # 失忆或超限时压缩
-shipgate facts scan                                     # 冷启动事实卡（grep 级符号扫描）
-shipgate stats                                          # tokens / 每轮注入 p50-p95
+shipgate quality --changes                # changed files since HEAD
+shipgate quality --staged                 # git staged files only (ideal pre-commit)
+shipgate quality --changes --base main    # diff against a specific branch
+shipgate quality src --min 90 --json      # machine-readable Verdict
 ```
 
-三个协议文件（都在 repo 内，删了可重来）：`shipgate/STATE.md`（≤2KB，每轮必进）· `shipgate/FACTS.md`（≤8KB，命中才进）· `shipgate/LOG.jsonl`（永不进上下文）。每轮注入硬顶 4KB。
+---
 
-退出码：`0` 达成 · `2` 用法/harness 缺失 · `4` 卡死阻断（`BLOCKED.md`） · `5` 预算停机（`GRACEFUL-STOP.md`，含一行 resume）。
+## Dual-Mode Security & Resilient Engine Management
 
-**与 pi 的 `/goal`、`/auto` 二选一**：进程内续跑适合人在终端盯着；扛 kill、彻夜、跨 harness 用 `shipgate loop`。同开会叠加，先 `/goal stop`、`/auto off`。
+ShipGate keeps **daily secure coding** and **authorized external red-teaming** cleanly separated:
 
-完整协议与排障见 [docs/LOOP.md](docs/LOOP.md)。
+<table>
+<tr>
+<td width="50%" valign="top">
 
-## 硬门控与 policy
+### 01 · Daily Local Static Audit
+
+`shipgate security [--changes|--staged]`
+
+- **Zero network packets** — safe on every commit, PR, and `shipgate loop` DoD.
+- **Zero-dependency secret scanner** — blocks plaintext `PRIVATE KEY`, GitHub / AWS / npm / OpenAI tokens, and password-bearing URLs without echoing secret values.
+- **`aislop` `security/*` layer** — surfaces `hardcoded-secret`, `shell-injection`, `sql-injection`, `eval`, `innerhtml`, `unsafe-deserialization`, and `vulnerable-dependency`.
+- **Ecosystem probe** — detects lockfiles and optional local tools (`gitleaks`, `semgrep`, `pip-audit`).
+
+</td>
+<td width="50%" valign="top">
+
+### 02 · Authorized Pentest Mode
+
+`shipgate security --scope <scope.md>`
+
+- **Strict written-scope red line** — `--pentest` without `--scope` exits `2`; never wired into automatic hooks.
+- **Upstream [`Claude-BugHunter`](https://github.com/elementalsouls/Claude-BugHunter)** — `cbh` CLI + **85 `hunt-*` skills** + **681 disclosed-report patterns** managed locally at `~/.config/shipgate/engines/claude-bughunter` (reuses `~/.local/src/Claude-BugHunter` if present).
+- **On-demand full power** — after `cbh classify <url>`, any agent reads the exact local `skills/<hunt-*>/SKILL.md` without flooding context.
+- **Resilient multi-mirror install** — automatic fallback across `github.com` → `ghfast.top` → `gh-proxy.com` → `mirror.ghproxy.com` (atomic temp dir) + `pipx` / `pypi.org` → Tsinghua → Aliyun, plus daily upstream update alerts and Go-vs-Python `httpx` detection.
+
+</td>
+</tr>
+</table>
 
 ```bash
-shipgate policy                              # 策略真源 + 每个 harness 落地状态
-shipgate policy --add-protected /path/repo   # 加入受保护工作区
-shipgate policy --rm-protected /path/repo
-shipgate policy --mode enforce|bypass
-shipgate policy --sync                       # 同步到所有装了门控的 harness
+shipgate engines status                   # inspect aislop, cbh, 85 local skills, recon tools & upstream
+shipgate engines install cbh              # resilient clone (mirror fallback) + cbh CLI install
+shipgate engines update cbh               # sync upstream commits & upgrade cbh CLI
+shipgate engines update all               # update both aislop and cbh
 ```
 
-真源是 `~/.config/shipgate/gate-policy.json`；各 harness 的 `policy.json` 是它的投影。受保护工作区里 `git stash / reset --hard / clean -f / checkout -- .` 这类清场命令会被拦下。
+---
 
-## 升级、受管、回滚
+## Harness Matrix & Gate Tiering
+
+ShipGate matches constraint strength to each agent's real capability surface — **process-level hard gates for free-form runtimes, clean soft constraints for high-capability agents**:
+
+| Harness | Detect Path | Skills | Commands / Workflows | Agents | Inject Block | Constraint Tier | `--hooks` |
+|---|---|---|---|---|---|---|---|
+| **pi agent** | `~/.pi` | `~/.agents/skills` | `~/.pi/agent/prompts` | — | `~/.pi/agent/APPEND_SYSTEM.md` | **Hard Gate** (`enforce-rules`) | `aislop hook --pi` |
+| **dsh** | `~/.dsh` | `~/.agents/skills` | — | — | `~/.dsh/AGENTS.md` | **Hard Gate** (`enforce-rules`) | Bundled `aislop-hook` ext |
+| **Claude Code** | `~/.claude` | `~/.claude/skills` | `~/.claude/commands` | `~/.claude/agents` | `~/.claude/CLAUDE.md` | Soft (skills + block) | `aislop hook --claude` |
+| **Codex CLI** | `~/.codex` | `~/.codex/skills` | — | — | `~/.codex/AGENTS.md` | Soft (skills + block) | `aislop hook --codex` |
+| **Antigravity** | `~/.gemini/antigravity` | `~/.gemini/antigravity/global_skills` | `~/.gemini/antigravity/global_workflows` | — | `~/.gemini/GEMINI.md` | Soft (skills + block) | Project-scoped hint |
+| **ZCode** | `~/.zcode` | `~/.zcode/skills` | `~/.zcode/commands` | — | `~/.zcode/AGENTS.md` | Soft (skills + block) | — |
+| **Gemini CLI** | `~/.gemini` *(not Antigravity-only)* | `~/.gemini/skills` | — | — | `~/.gemini/GEMINI.md` | Soft (skills + block) | `aislop hook --gemini` |
+| **Cursor** | `~/.cursor` | `~/.cursor/skills` | — | — | `~/.cursor/rules/shipgate.mdc` | Soft (skills + block) | `aislop hook --cursor` |
+| **Kimi Code** | `~/.kimi-code` | `~/.kimi-code/skills` | — | — | `~/.kimi-code/AGENTS.md` | Soft (skills + block) | — |
+| **Custom** | `~/.config/shipgate/config.json` | Configurable | Configurable | Configurable | Configurable | Optional hard gate | — |
+
+### Hard Gate Policy (`pi` / `dsh`)
 
 ```bash
-shipgate update --check     # 只查新版本（查 npm 的 shipgate-cli）
-shipgate update             # 全局升级 + 重装 skills/commands/agents + 重渲染注入
-shipgate adopt claude       # 纳入受管（改动前备份）
-shipgate revoke claude      # 撤回：注入文件从备份恢复
-shipgate rollback claude    # 只回滚注入文件
-shipgate status --json      # 机器可读的受管状态
+shipgate policy                                 # inspect single source of truth & sync status
+shipgate policy --add-protected /path/to/repo   # block git reset/clean/stash in live worktrees
+shipgate policy --mode bypass --until 8h        # bounded temporary bypass (auto-expires to enforce)
+shipgate policy --mode enforce                  # restore immediate enforcement
 ```
 
-## 红线（设计如此）
+---
 
-1. **security 闸永不自动执行**：没有 `--scope` 直接拒绝。主动探测在错误范围上违法。
-2. **不改你手写文档**：只写 `<!-- shipgate:begin -->…<!-- shipgate:end -->` 之间，首次改动前备份 `*.shipgate-bak.<日期>`。
-3. **不 fork 引擎**：aislop / cbh 是外部依赖，ShipGate 只做判定与分发。
-4. **`--prune` 只删 manifest 记录过、且包里已不存在的 skill**，不碰你自己写的 skill。
-5. **不写凭据**。
+## Out-of-Process Overnight Loop & Context Memory
 
-## 从源码开发
+Drive any headless harness (`pi`, `dsh`, `claude`, `codex`, `gemini`, or custom) round after round until every `TASK.md` checkbox and declared gate passes — surviving `kill`, context exhaustion, and overnight budgets:
 
 ```bash
-git clone https://github.com/hhx465453939/ShipGate.git
-cd ShipGate
-node --test test/*.test.mjs          # 零依赖测试
-node bin/shipgate.mjs doctor
-node scripts/migrate-skillpack.mjs --check   # 技能包 frontmatter 体检
+shipgate loop --task TASK.md --budget 8h --overnight
+shipgate loop --resume                     # resume after crash or budget stop
+shipgate loop status                       # rounds, budget left, stuck counter
+shipgate context compact --deep            # condense state when memory grows stale
+shipgate facts scan                        # generate cold-start codebase facts card
+shipgate stats                             # token & injection-byte p50-p95 report
 ```
 
-改动必须走 `tasks/CHG-<id>/` 契约（本项目自己也要过 spec 闸）。架构见 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)，门控细节见 [docs/GATES.md](docs/GATES.md)，harness 适配见 [docs/HARNESS.md](docs/HARNESS.md)，续航与记忆协议见 [docs/LOOP.md](docs/LOOP.md)。
+- **Three file-backed memory layers** inside repo `shipgate/` (gitignored): `STATE.md` (≤ 2 KB, injected every round) · `FACTS.md` (≤ 8 KB, injected on keyword hit) · `LOG.jsonl` (append-only, never injected).
+- **Hard 4 KB per-round injection ceiling** — keeps context sharp over hundreds of rounds.
+- **Loop exit codes**: `0` DoD passed · `2` usage/driver error · `4` stuck (`BLOCKED.md`) · `5` budget reached (`GRACEFUL-STOP.md` with exact `--resume` command).
 
-## 发版与 CI/CD
+---
 
-两条流水线，分工不重叠：
+## 31 Full-Lifecycle Engineering Skills
 
-| 流水线 | 文件 | 什么时候跑 | 干什么 |
-|---|---|---|---|
-| `ci` | `.github/workflows/ci.yml` | push 到 main、PR、手动 | node 20/22/24 三版本跑测试 + 技能包体检 + 契约闸；另起一个 job 跑质量闸（aislop 固定版本） |
-| `release` | `.github/workflows/release.yml` | 推 `v*` tag，或手动 dispatch | 先跑同样三件套，再校验 tag 与 `package.json` 版本一致，最后 `npm publish` |
+<details>
+<summary><strong>Expand all 31 bundled skills by lifecycle stage</strong></summary>
 
-push main **不会**发版：发布开关只有「打 tag」和「手动 dispatch」两个，发布权留在人手上。
-
-### 一次性配置：Trusted Publisher（OIDC，推荐）
-
-`release` 默认用 **OIDC（npm Trusted Publishing）** 发布：GitHub 每次发布签一张短时凭据，仓库里不再需要长期 token，也不受 2FA 影响。
-
-**在 npm 包设置里绑定一次**
-
-打开 <https://www.npmjs.com/package/shipgate-cli> → **Settings** → 找到 **Trusted Publisher** → 选 **GitHub Actions**：
-
-| 字段 | 值 |
+| Stage | Skills |
 |---|---|
-| Organization or user | `hhx465453939` |
-| Repository | `ShipGate` |
-| Workflow filename | `release.yml`（只写文件名，含扩展名） |
-| Environment name | 留空 |
-| Allowed actions | **必须勾上 `npm publish`**（默认只给 `npm stage publish`，不勾会被拒） |
+| **Discovery & Spec** | `intent-grill` · `prd` · `project-health-audit` · `ai-spec` · `shipgate-spec` |
+| **Implementation** | `goal-driven-development` · `ralph` · `ralph-yolo` · `loop-engineer` · `api-first-modular` · `codebase-context` |
+| **Debugging** | `code-debugger` · `debug-ui` · `dev-env-scan` |
+| **Quality & Security** | `code-review` · `security-audit` · `ux-experience-audit` · `shipgate-quality` · `shipgate-security` |
+| **Overnight & Memory** | `loop-runner` · `shipgate-context-compact` · `subagent-contract` · `overnight-playbook` |
+| **Release & Ops** | `iteration-manager` · `nodejs-npm-auto-release` · `gh-actions-architect` · `fork-sync` · `dev-host-init` · `discover-skill-opportunities` · `shipgate` · `shipgate-install` |
 
-CLI 等价写法（本机先 `npm login`，账号已开 2FA）：
+</details>
 
-```bash
-npm trust github shipgate-cli \
-  --repo hhx465453939/ShipGate \
-  --file release.yml \
-  --allow-publish
-```
+---
 
-**备选：长期 token（OIDC 不可用时）**
+## Architecture & Development
 
-暂时不想绑 OIDC 也能发：npm → Access Tokens → Granular（**Read and write** + **All packages**，并取消勾选 `Require two-factor authentication for write actions`），或 Classic **Automation**。然后：
+- **Zero runtime dependencies** — pure Node.js ≥ 20 ESM (`.mjs`), `< 200ms` startup, no build step, safe on 8 GiB hosts.
+- **Strict layer separation**: `src/gates/` (verdicts only) · `src/harness/` (adapter matrix) · `src/inject/` (idempotent block renderer) · `src/loop/` (external runner & memory) · `src/lib/` (engine, policy, mirror & hygiene utilities).
+- **Docs**: [Architecture](./docs/ARCHITECTURE.md) · [Gates](./docs/GATES.md) · [Harness Matrix](./docs/HARNESS.md) · [Loop Engine](./docs/LOOP.md).
 
 ```bash
-gh secret set NPM_TOKEN --repo hhx465453939/ShipGate
+npm test                                   # full node:test suite
+npm run skillpack:check                    # verify all 31 skills + 24 commands frontmatter
+npm run sensitive:check                    # public-repo zero-leak check
+node bin/shipgate.mjs spec check           # verify CHG contract integrity
+node bin/shipgate.mjs quality --changes    # run aislop quality gate
+node bin/shipgate.mjs security --changes   # run local static security gate
 ```
 
-token 只是兜底：npm 优先用 OIDC，OIDC 失败才回退 token。绑定验证通过后可以删掉这个 secret。
+---
 
-### 发版三步
+<div align="center">
 
-```bash
-# 1) 先手动验证链路（dry_run 默认就是 true，不写盘、不发版）
-gh workflow run release --repo hhx465453939/ShipGate -f dry_run=true
-gh run watch
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./assets/logo-dark.png" />
+  <source media="(prefers-color-scheme: light)" srcset="./assets/logo.png" />
+  <img src="./assets/logo.png" alt="ShipGate" width="52" />
+</picture>
 
-# 2) 改版本号并提交（tag 必须与 package.json 版本一致，CI 会校验）
-npm version patch --no-git-tag-version   # 或 minor / major
-git add package.json && git commit -m "chore(release): 0.3.0"
-git push
+<br />
 
-# 3) 打 tag 触发发布
-git tag v0.3.0 && git push origin v0.3.0
-gh run watch
-```
+**ShipGate** — *Contract before edit. Quality before commit. Scope before probe.*
 
-发版后的排错口径：
+[MIT License](./LICENSE)
 
-- **JOB 绿但没发出去** → 看 `版本是否已发布（幂等）` 步骤，`::notice::` 说明该版本已在 npm，属预期跳过。
-- **绑了 OIDC 仍被拒** → 检查 `Allowed actions` 是否勾了 `npm publish`（默认只给 `npm stage publish`）；再核对仓库名、workflow 文件名（只写 `release.yml`），以及 runner 必须是 GitHub-hosted（npm 不支持自建 runner 的 OIDC）。
-- **`ENEEDAUTH` / `need auth`** → 既没有 OIDC 绑定，也没有可用的 `NPM_TOKEN`。先确认 npm 包绑了 Trusted Publisher；若走 token 路线，确认 secret 名一字不差是 `NPM_TOKEN`（GitHub 不支持改名，需新建后删旧名）。
-- **`EOTP`（要一次性密码）** → token 本身有效，但没有「免 2FA 写操作」属性。账号开了 2FA 时这样就必须重走 token，二选一：
-  - **Classic** 类型选 **Automation**（天然免 OTP，最省事）；
-  - **Granular** 类型在创建页**取消勾选** `Require two-factor authentication for write actions`。
-  换完把新值重新粘进 `NPM_TOKEN`，重跑 release。
-- **`E403`** → 权限问题：Granular token 没选 **Read and write**，或包范围没选 **All packages**（首次发布前无法预勾单包）。
-- **`tag x 与 package.json y 不一致`** → 先改 `package.json` 版本并 push，再打 tag。
-
-## 与上游的关系
-
-| 项目 | 关系 |
-|---|---|
-| [aislop](https://github.com/scanaislop/aislop) | quality 引擎（MIT，外部依赖） |
-| [Claude-BugHunter](https://github.com/elementalsouls/Claude-BugHunter) | security 引擎（MIT，外部依赖） |
-| agent-config-bridge | 硬门控产物来源（已冻结，能力由本项目接管） |
-
-## License
-
-MIT
+</div>
