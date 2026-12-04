@@ -76,6 +76,8 @@ ZCode 是高频使用的高智能体，已正式纳入内置软约束 harness（
 
 skills 的分发判据是**整棵目录摘要**（`hashTree`）：入口 `SKILL.md`、`scripts/`、`references/`、模板任一变化都会重拷；并逐源文件比对目的目录（`sourceTreeDrift`），被篡改或半拷贝的技能会在下次 `install` 自愈。目的端用户自己加的文件不算漂移，不会造成每次安装都报“有变化”。
 
+`agents/*.md` 的 frontmatter 必须带 `name` 与 `description`：Claude Code 只按 frontmatter 的 `name` 注册 subagent（文件名不是回退），缺了整个文件不加载，而安装器照常计入。`scripts/migrate-skillpack.mjs --check` 与 `test/skills.test.mjs` 都会拦。
+
 ## 硬门控产物
 
 `assets/gates/` 是 vendored 产物，源出 `agent-config-bridge` 的 `bridge/gates/`：

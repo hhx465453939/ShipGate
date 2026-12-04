@@ -1,4 +1,5 @@
 ---
+name: context-builder
 description: 上下文构建专家 - 深入分析代码结构，建立变量关系网络，维护 Debug 文档
 ---
 

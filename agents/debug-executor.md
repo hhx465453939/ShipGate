@@ -1,4 +1,5 @@
 ---
+name: debug-executor
 description: Debug 执行专家 - 基于完整上下文进行精准调试和增量开发
 ---
 

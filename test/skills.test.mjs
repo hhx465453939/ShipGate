@@ -5,6 +5,7 @@ import path from 'node:path';
 import test from 'node:test';
 import {
   SKILL_DESCRIPTION_MAX,
+  agentsSource,
   auditSkillRoot,
   installAgents,
   installCommands,
@@ -77,6 +78,17 @@ test('每个 SKILL.md 的 frontmatter 有 name 与 description', () => {
     assert.ok(front, `${name} 无 frontmatter`);
     assert.match(front[1], /^name\s*:/m, `${name} 缺 name`);
     assert.match(front[1], /^description\s*:/m, `${name} 缺 description`);
+  }
+});
+
+// --- CHG-20261204-subagent-frontmatter-name ---
+
+test('每个 agent 的 frontmatter 有 name 与 description（缺 name 时 Claude Code 不注册该文件）', () => {
+  for (const file of listAgentNames()) {
+    const front = fs.readFileSync(path.join(agentsSource(), file), 'utf8').match(/^---\r?\n([\s\S]*?)\r?\n---/);
+    assert.ok(front, `${file} 无 frontmatter`);
+    assert.match(front[1], /^name\s*:/m, `${file} 缺 name`);
+    assert.match(front[1], /^description\s*:/m, `${file} 缺 description`);
   }
 });
 

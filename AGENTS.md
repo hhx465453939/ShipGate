@@ -31,6 +31,7 @@ ShipGate = 代码出厂前的闸链。四道闸：`spec`（契约）、`quality`
 | 不 fork aislop / cbh | 上游迭代快，fork = 永久 merge 负债 |
 | 删除类动作只作用于 manifest 记录且 hash 匹配的路径 | `--prune` 不能变成误删工具 |
 | skill 的 `SKILL.md` 必须带 `name:` 与 `description:` | 缺了会被加载但永不触发（静默失败） |
+| agent 的 `.md` 必须带 `name:` 与 `description:` | Claude Code 只按 frontmatter 的 `name` 注册 subagent，文件名不是回退；缺了整个文件不加载，而安装器照报「agents N 个」（静默失败） |
 | command 不得写死 `.claude/skills/x.md` 路径 | 迁移后是目录，且各 harness 路径不同；按 skill 名引用 |
 | `--ask` 在非 TTY 必须退化 | 否则 agent 调用会永久挂起 |
 | 不在实例目录做 git 清场 | 工作区脏 = 正在运行的状态 |

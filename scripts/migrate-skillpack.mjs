@@ -157,41 +157,64 @@ function firstSentence(text) {
   return (line ?? '').slice(0, 180).replace(/\s+/g, ' ');
 }
 
+function listMarkdown(dir) {
+  if (!fs.existsSync(dir)) return [];
+  // Sorted: directory order is filesystem-dependent, and these names end up in
+  // the problem list and the migration log.
+  return fs.readdirSync(dir)
+    .filter((f) => f.endsWith('.md'))
+    .sort();
+}
+
+/**
+ * Fill in a missing `name:` / `description:` and report whether the file was
+ * rewritten. `name` is what a missing `name:` becomes: the skill directory for
+ * a skill, the file name for a subagent.
+ */
+function completeFrontmatter(file, name) {
+  const text = fs.readFileSync(file, 'utf8');
+  const front = text.match(/^---\r?\n([\s\S]*?)\r?\n---/);
+
+  if (!front) {
+    const description = firstSentence(text) || `Use when working on ${name}.`;
+    fs.writeFileSync(file, `---\nname: ${name}\ndescription: ${description}\n---\n\n${text}`);
+    return true;
+  }
+
+  let body = front[1];
+  let changed = false;
+  if (!/^name\s*:/m.test(body)) {
+    body = `name: ${name}\n${body}`;
+    changed = true;
+  }
+  if (!/^description\s*:/m.test(body)) {
+    body = `${body}\ndescription: ${firstSentence(text) || `Use when working on ${name}.`}`;
+    changed = true;
+  }
+  if (!changed) return false;
+
+  fs.writeFileSync(file, text.replace(front[0], `---\n${body}\n---`));
+  return true;
+}
+
 /**
  * The source package relied on the file name being the skill name. After
  * distribution the file is always SKILL.md, so a skill without `name:` loads
  * but never triggers — the silent failure this migration must prevent.
+ * A subagent without `name:` is worse: Claude Code has no file-name fallback
+ * for it, skips the whole file, and the installer still counts it as shipped.
  */
 function fixFrontmatter() {
   const fixed = [];
 
   for (const name of listMigratedSkills()) {
     const file = path.join(ROOT, 'skills', name, 'SKILL.md');
-    if (!fs.existsSync(file)) continue;
-    const text = fs.readFileSync(file, 'utf8');
-    const front = text.match(/^---\r?\n([\s\S]*?)\r?\n---/);
+    if (fs.existsSync(file) && completeFrontmatter(file, name)) fixed.push(name);
+  }
 
-    if (!front) {
-      const description = firstSentence(text) || `Use when working on ${name}.`;
-      fs.writeFileSync(file, `---\nname: ${name}\ndescription: ${description}\n---\n\n${text}`);
-      fixed.push(name);
-      continue;
-    }
-
-    let body = front[1];
-    let changed = false;
-    if (!/^name\s*:/m.test(body)) {
-      body = `name: ${name}\n${body}`;
-      changed = true;
-    }
-    if (!/^description\s*:/m.test(body)) {
-      body = `${body}\ndescription: ${firstSentence(text) || `Use when working on ${name}.`}`;
-      changed = true;
-    }
-    if (!changed) continue;
-
-    fs.writeFileSync(file, text.replace(front[0], `---\n${body}\n---`));
-    fixed.push(name);
+  const agentsDir = path.join(ROOT, 'agents');
+  for (const file of listMarkdown(agentsDir)) {
+    if (completeFrontmatter(path.join(agentsDir, file), file.replace(/\.md$/, ''))) fixed.push(`agents/${file}`);
   }
   return fixed;
 }
@@ -221,6 +244,14 @@ function check() {
     }
     const issue = frontmatterIssue(fs.readFileSync(file, 'utf8'));
     if (issue) problems.push(`${name}: ${issue}`);
+  }
+
+  // A subagent file that loads nowhere is still a perfectly copied file, so
+  // only its frontmatter tells the two apart.
+  const agentsDir = path.join(ROOT, 'agents');
+  for (const file of listMarkdown(agentsDir)) {
+    const issue = frontmatterIssue(fs.readFileSync(path.join(agentsDir, file), 'utf8'));
+    if (issue) problems.push(`agents/${file}: ${issue}`);
   }
 
   for (const dir of ['commands', 'agents']) {
