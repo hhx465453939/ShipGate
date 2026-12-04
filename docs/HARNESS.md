@@ -11,7 +11,7 @@
 | `gemini` | Gemini CLI | `~/.gemini` | `~/.gemini/skills` | — | — | `~/.gemini/GEMINI.md` | — |
 | `cursor` | Cursor | `~/.cursor` | `~/.cursor/skills` | — | — | `~/.cursor/rules/shipgate.mdc` | — |
 | `kimi` | Kimi Code | `~/.kimi-code` | `~/.kimi-code/skills` | —（官方不支持 Claude commands） | — | `~/.kimi-code/AGENTS.md` | — |
-| `antigravity` | Antigravity | `~/.gemini/antigravity` | `~/.gemini/antigravity/global_skills` | `~/.gemini/antigravity/global_workflows` | — | `~/.gemini/GEMINI.md` | — |
+| `antigravity` | Antigravity | `~/.gemini/antigravity` | `~/.gemini/config/skills` | `~/.gemini/config/global_workflows` | — | `~/.gemini/GEMINI.md` | — |
 | `zcode` | ZCode | `~/.zcode` | `~/.zcode/skills` | `~/.zcode/commands` | — | `~/.zcode/AGENTS.md` | — |
 
 ### Cursor 的 skills 依据（2026-11-28 实测）
@@ -38,17 +38,22 @@ ZCode 是高频使用的高智能体，已正式纳入内置软约束 harness（
 - 探测：`~/.zcode`
 - 分发：`~/.zcode/skills`（31 个 skill）+ `~/.zcode/commands`（24 个命令）+ `~/.zcode/AGENTS.md`（ShipGate 托管区块）
 
-### Antigravity 统一路径说明
+### Antigravity 落点说明（2026-12-04 实测 Antigravity 44.9.1）
+
+`~/.gemini` 整个目录属于 Antigravity（另装了 Gemini CLI 的机器才有 `~/.gemini/skills`）。用户级配置根是 `~/.gemini/config/`，ShipGate 的分发物都落在它下面：
 
 | 用途 | 路径 |
 |---|---|
-| 探测根目录 | `~/.gemini/antigravity` |
-| 全局 Skills（ShipGate 写这里） | `~/.gemini/antigravity/global_skills/<name>/SKILL.md` |
-| 全局 Workflows（ShipGate 分发 commands） | `~/.gemini/antigravity/global_workflows/` |
+| 探测根目录（Antigravity 的数据目录，只作探测信号） | `~/.gemini/antigravity` |
+| 全局 Skills（ShipGate 写这里） | `~/.gemini/config/skills/<name>/SKILL.md` |
+| 全局 Workflows（ShipGate 分发 commands） | `~/.gemini/config/global_workflows/<name>.md` |
 | 全局 Rules（ShipGate 维护托管区块） | `~/.gemini/GEMINI.md` |
-| 项目级 Skills / Workflows / Rules | `<repo>/.agent/skills/` · `<repo>/.agent/workflows/` · `<repo>/.agent/rules/` |
+| 项目级 Skills | `<repo>/.agents/skills/<name>/SKILL.md`（或 `_agents/skills/`） |
+| 项目级 Workflows | `<repo>/.agents/workflows/*.md`（迁移说明同时列出 `_agents/`、`.agent/`、`_agent/` 下的 `workflows/`） |
 
-注意单复数：Antigravity 项目级是 **`.agent`**，pi/dsh 的共享技能根是 **`.agents`**，两者不是同一个目录。
+依据是语言服务器程序里内嵌的路径说明：「migrate-workflows」把全局技能的落点写作 `~/.gemini/config/skills/<name>/SKILL.md`，全局工作流扫描 `~/.gemini/config/global_workflows/*.md`；实机上 `~/.gemini/config/skills/` 也已存在。对程序文件做字符串扫描，`global_skills` 出现 0 次——所以**不要**写到 `~/.gemini/antigravity/global_skills` 或 `global_workflows`：`status` 与 `doctor` 只核对 manifest 记录的 hash 与落点内容，落点不被读取时它们照样全绿（见 `CHG-20261204-antigravity-config-paths`）。
+
+Antigravity 已把 workflows 标为过时，内置技能会建议迁成 skills；44.9.1 仍读取 `global_workflows/`。上游若停止读取，commands 需改为按 skills 分发。
 
 ### `aislop` per-edit 钩子覆盖
 

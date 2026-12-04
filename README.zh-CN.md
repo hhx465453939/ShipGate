@@ -158,7 +158,7 @@ shipgate engines update all               # 同步更新 aislop 与 cbh
 | **dsh** | `~/.dsh` | `~/.agents/skills` | — | — | `~/.dsh/AGENTS.md` | **硬拦截**（`enforce-rules`） | 自带 `aislop-hook` 扩展 |
 | **Claude Code** | `~/.claude` | `~/.claude/skills` | `~/.claude/commands` | `~/.claude/agents` | `~/.claude/CLAUDE.md` | 软约束 | `aislop hook --claude` |
 | **Codex CLI** | `~/.codex` | `~/.codex/skills` | — | — | `~/.codex/AGENTS.md` | 软约束 | `aislop hook --codex` |
-| **Antigravity** | `~/.gemini/antigravity` | `~/.gemini/antigravity/global_skills` | `~/.gemini/antigravity/global_workflows` | — | `~/.gemini/GEMINI.md` | 软约束 | 项目级提示 |
+| **Antigravity** | `~/.gemini/antigravity` | `~/.gemini/config/skills` | `~/.gemini/config/global_workflows` | — | `~/.gemini/GEMINI.md` | 软约束 | 项目级提示 |
 | **ZCode** | `~/.zcode` | `~/.zcode/skills` | `~/.zcode/commands` | — | `~/.zcode/AGENTS.md` | 软约束 | — |
 | **Gemini CLI** | `~/.gemini` *（非纯 Antigravity）* | `~/.gemini/skills` | — | — | `~/.gemini/GEMINI.md` | 软约束 | `aislop hook --gemini` |
 | **Cursor** | `~/.cursor` | `~/.cursor/skills` | — | — | `~/.cursor/rules/shipgate.mdc` | 软约束 | `aislop hook --cursor` |

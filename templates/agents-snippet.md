@@ -45,7 +45,7 @@
 ### 门控分级（重要，别误判）
 
 - **硬拦截**（进程级）：`pi`、`dsh` 等自由度高的 harness —— 装了 `enforce-rules` 扩展，并可通过 `shipgate install --hooks` 带上 `aislop` per-edit 钩子。
-- **软约束**（高智能体，不建硬门控）：`claude`、`codex`、`antigravity`（`~/.gemini/antigravity/` + `~/.gemini/GEMINI.md`）、`zcode`（`~/.zcode/`）、`gemini`、`cursor`、`kimi` —— 靠 skills + 注入文档 + 四道闸验收。
+- **软约束**（高智能体，不建硬门控）：`claude`、`codex`、`antigravity`（`~/.gemini/config/` + `~/.gemini/GEMINI.md`）、`zcode`（`~/.zcode/`）、`gemini`、`cursor`、`kimi` —— 靠 skills + 注入文档 + 四道闸验收。
 
 ### 硬门控策略（仅 pi / dsh 生效）
 

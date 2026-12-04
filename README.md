@@ -158,7 +158,7 @@ ShipGate matches constraint strength to each agent's real capability surface —
 | **dsh** | `~/.dsh` | `~/.agents/skills` | — | — | `~/.dsh/AGENTS.md` | **Hard Gate** (`enforce-rules`) | Bundled `aislop-hook` ext |
 | **Claude Code** | `~/.claude` | `~/.claude/skills` | `~/.claude/commands` | `~/.claude/agents` | `~/.claude/CLAUDE.md` | Soft (skills + block) | `aislop hook --claude` |
 | **Codex CLI** | `~/.codex` | `~/.codex/skills` | — | — | `~/.codex/AGENTS.md` | Soft (skills + block) | `aislop hook --codex` |
-| **Antigravity** | `~/.gemini/antigravity` | `~/.gemini/antigravity/global_skills` | `~/.gemini/antigravity/global_workflows` | — | `~/.gemini/GEMINI.md` | Soft (skills + block) | Project-scoped hint |
+| **Antigravity** | `~/.gemini/antigravity` | `~/.gemini/config/skills` | `~/.gemini/config/global_workflows` | — | `~/.gemini/GEMINI.md` | Soft (skills + block) | Project-scoped hint |
 | **ZCode** | `~/.zcode` | `~/.zcode/skills` | `~/.zcode/commands` | — | `~/.zcode/AGENTS.md` | Soft (skills + block) | — |
 | **Gemini CLI** | `~/.gemini` *(not Antigravity-only)* | `~/.gemini/skills` | — | — | `~/.gemini/GEMINI.md` | Soft (skills + block) | `aislop hook --gemini` |
 | **Cursor** | `~/.cursor` | `~/.cursor/skills` | — | — | `~/.cursor/rules/shipgate.mdc` | Soft (skills + block) | `aislop hook --cursor` |

@@ -33,17 +33,33 @@ test('kimi：skills 与注入落在 ~/.kimi-code，无 commands/agents/gate', ()
   assert.ok(h.injectPath.endsWith(path.join('.kimi-code', 'AGENTS.md')));
 });
 
-test('antigravity：统一 .gemini/antigravity 路径，含 global_skills / global_workflows / GEMINI.md，不建硬门控', () => {
+test('antigravity：skills / workflows 落在 ~/.gemini/config（Antigravity 实际读取的全局配置根），规则注入 GEMINI.md，不建硬门控', () => {
   const h = builtin('antigravity');
   const caps = capabilities(h);
   assert.equal(caps.skills, true);
   assert.equal(caps.commands, true);
   assert.equal(caps.inject, true);
   assert.equal(caps.gate, false, '高智能体不建硬门控');
-  assert.ok(h.detectPath.endsWith(path.join('.gemini', 'antigravity')));
-  assert.ok(h.skillsPath.endsWith(path.join('.gemini', 'antigravity', 'global_skills')));
-  assert.ok(h.commandsPath.endsWith(path.join('.gemini', 'antigravity', 'global_workflows')));
+  assert.ok(h.detectPath.endsWith(path.join('.gemini', 'antigravity')), '数据目录仍作探测信号');
+  // Antigravity 44.9.1 只从 ~/.gemini/config/ 读用户级 skills 与 workflows。
+  // 写到 ~/.gemini/antigravity/global_* 的文件不会被加载，而 status / doctor 照样全绿。
+  assert.equal(h.skills, '~/.gemini/config/skills');
+  assert.equal(h.commands, '~/.gemini/config/global_workflows');
+  assert.ok(h.skillsPath.endsWith(path.join('.gemini', 'config', 'skills')));
+  assert.ok(h.commandsPath.endsWith(path.join('.gemini', 'config', 'global_workflows')));
   assert.ok(h.injectPath.endsWith(path.join('.gemini', 'GEMINI.md')));
+});
+
+test('没有内置 harness 把分发物写进 ~/.gemini/antigravity/global_*（Antigravity 不读那里）', () => {
+  for (const h of allHarnesses(DEFAULTS)) {
+    for (const field of ['skills', 'commands', 'inject']) {
+      assert.equal(
+        String(h[field] ?? '').includes('antigravity/global_'),
+        false,
+        `${h.id}.${field} 不得指向 antigravity/global_*`,
+      );
+    }
+  }
 });
 
 test('dsh 的 skills 落点是与 pi 共享的 ~/.agents/skills（不是 ~/.dsh/skills）', () => {

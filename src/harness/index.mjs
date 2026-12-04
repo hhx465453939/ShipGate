@@ -99,11 +99,14 @@ export const BUILTIN = [
   {
     id: 'antigravity',
     label: 'Antigravity',
+    // ~/.gemini/antigravity is the data directory; it only signals "installed".
     detect: '~/.gemini/antigravity',
-    // Unified Antigravity user-scope layout under ~/.gemini/antigravity/:
-    // global_skills/, global_workflows/, and global rules at ~/.gemini/GEMINI.md.
-    skills: '~/.gemini/antigravity/global_skills',
-    commands: '~/.gemini/antigravity/global_workflows',
+    // User-scope skills and workflows are read from ~/.gemini/config/ (path tables
+    // embedded in the 44.9.1 language server). Nothing reads
+    // ~/.gemini/antigravity/global_*: writing there leaves status and doctor
+    // green while Antigravity never loads a single file.
+    skills: '~/.gemini/config/skills',
+    commands: '~/.gemini/config/global_workflows',
     agents: null,
     inject: '~/.gemini/GEMINI.md',
     gate: null,

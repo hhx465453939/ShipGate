@@ -1,6 +1,6 @@
 {
   "name": "shipgate-cli",
-  "version": "0.4.1",
+  "version": "0.4.2",
   "description": "ShipGate — the full-lifecycle gate chain for AI-written code: 31 dev skills, spec/quality/security/ship gates, hard gates, resilient engine management, an external loop runner with context memory, and one-command deployment across 9 coding harnesses.",
   "type": "module",
   "bin": {
