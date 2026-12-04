@@ -36,7 +36,7 @@ approved_at: 2026-12-04
 | AC-8 | `node bin/shipgate.mjs security .` | ✅ 退出码 0：`本地静态安全审计通过（secrets + aislop-security，扫描 237 文件，0 error）`。输出另有一行 `package.json Dependency audit did not complete (npm audit)`：仓库运行时零依赖、没有 lockfile，`npm audit` 报 `ENOLOCK`，这一步没有内容可查，闸的判定不依赖它 | 2026-12-04 |
 | AC-9 | 本机部署后核对落点、`shipgate doctor`、`shipgate status --strict` | ✅ 部署顺序：`shipgate revoke gemini`（撤掉本机 0.3.0 的遗留清单记录，Gemini CLI 本机未装；输出 `gemini 没有可用备份，未改动注入文件`，规则文件修改时间未变）→ `shipgate install --yes`（9 个 harness，退出码 0）。落点：`~/.gemini/config/skills/` 下 31 个 ShipGate skill 齐全，目录共 32 个，另 1 个是用户原有的 `drawio-xml-roadmap`，未被动；`~/.gemini/config/global_workflows/` 24 个文件；`~/.gemini/antigravity/global_skills` 与 `global_workflows` 不存在；`~/.gemini/GEMINI.md` 为 `shipgate:begin v4` / `ShipGate 0.4.2`，区块之外的内容与部署前快照逐字节一致；Antigravity 自身的 `config.json`、`hooks.json`、`mcp_config.json`、`skills.json` 修改时间均未变。状态：`shipgate status` 9 个 harness 均为 0.4.2（gemini 记录已无）；`shipgate doctor` 退出码 0（`✔ 9 个 harness 的产物与 manifest 一致`，部署前为 99 处不一致）；`shipgate status --strict` 退出码 0 | 2026-12-04 |
 | AC-10 | 六个文档里 antigravity 的落点 | ✅ 旧落点只剩 `docs/HARNESS.md` 中「所以**不要**写到 `~/.gemini/antigravity/global_skills` 或 `global_workflows`」一句；四个矩阵的 antigravity 行同时含 `~/.gemini/config/skills` 与 `~/.gemini/config/global_workflows`（`docs/HARNESS.md`、`README.md`、`README.zh-CN.md`、`skills/shipgate-install/SKILL.md`）；`docs/ARCHITECTURE.md` 为 `~/.gemini/config/skills`；`templates/agents-snippet.md` 为 `~/.gemini/config/` | 2026-12-04 |
-| AC-11 | 推送后 GitHub Actions `ci`（main） | 待实测（推送后补记） | - |
+| AC-11 | 推送后 GitHub Actions `ci`（main） | ✅ 提交 `98bd9af` 推送后，`ci` 工作流 `completed / success`（verify：Node 20 / 22 / 24 上的敏感扫描、单测、技能包体检、契约闸；quality：aislop 0.23.0）——https://github.com/hhx465453939/ShipGate/actions/runs/47322550033 。CI 固定的 aislop 0.23.0 也通过，补上了本机 0.22.3 验证不到的那一环 | 2026-12-04 |
 
 ## 3. 影响面与回归关注
 
@@ -59,4 +59,4 @@ approved_at: 2026-12-04
 | 新增契约 | `tasks/CHG-20261204-antigravity-config-paths/{PRD,SPEC,TRACEABILITY}.md` |
 | 本机部署 | `shipgate revoke gemini` → `shipgate install --yes`：9 个 harness 全部 0.4.2。antigravity 首次落到 `~/.gemini/config/`；其余 harness 各重拷 1 个 skill（`shipgate-install`），claude 另更新 2 个 agent（0.4.1 的 frontmatter 修复在本机首次落地）；全部注入区块更新为 0.4.2 |
 | 发布 | 不在本 CHG 授权内（维护者另行打 `v0.4.2` 标签） |
-| 交付状态 | 代码、文档、本机部署与本机验收（AC-1 ~ AC-10）已完成；CI 见 AC-11 |
+| 交付状态 | 代码、文档、本机部署、本机验收（AC-1 ~ AC-10）与 CI（AC-11）均已完成；发布不在本 CHG 授权内 |
