@@ -82,16 +82,20 @@ export function runShipGate({ harnesses = [], manifest, skillsSource: source }) 
       for (const name of Object.keys(record.skills ?? {})) {
         const installed = path.join(harness.skillsPath, name, 'SKILL.md');
         const sourceDir = path.join(source, name);
+        const destDir = path.join(harness.skillsPath, name);
         const entry = path.join(sourceDir, 'SKILL.md');
         if (!exists(installed)) {
           findings.push({ level: 'error', harness: harness.id, message: `skill 缺失：${installed}` });
           continue;
         }
-        // Same judgement as installSkills(): the destination must carry every
-        // source file with matching content. Files the destination adds on its
-        // own (e.g. codex's agents/openai.yaml inside a skill) are not drift —
-        // comparing whole-tree hashes here made every install look inconsistent.
-        if (exists(entry) && sourceTreeDrift(sourceDir, path.join(harness.skillsPath, name))) {
+        // The destination must carry every source file with matching content.
+        // Files the destination adds on its own (e.g. codex's agents/openai.yaml
+        // inside a skill) are not drift — comparing whole-tree hashes here made
+        // every install look inconsistent. Nor are line endings: this check can
+        // run from another copy than the one that installed (npm tarball vs an
+        // autocrlf checkout), and the two differ in every CRLF. installSkills()
+        // stays byte-exact on purpose.
+        if (exists(entry) && sourceTreeDrift(sourceDir, destDir, { ignoreEol: true })) {
           findings.push({ level: 'error', harness: harness.id, message: `skill 与源不一致，需要重装：${name}` });
         }
       }

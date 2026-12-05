@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { packageRoot } from '../version.mjs';
-import { backupOnce, copyTree, exists, hashFile, isSymlink, listDir, readText, removeDir, today } from './fsx.mjs';
+import { backupOnce, copyTree, exists, hashFile, isSymlink, listDir, readText, removeDir, sameText, today } from './fsx.mjs';
 import { stateDir } from './state.mjs';
 
 /** Agent Skills spec limits — the same thresholds pi enforces on load. */
@@ -259,9 +259,16 @@ export function hashTree(dir) {
  * files a user put there (extra notes, a local asset), and treating those as
  * drift would make every install a "change". What this does catch is the case
  * that matters — a tampered or half-copied skill is repaired on the next run.
+ *
+ * `ignoreEol` is for the read-only check. It may run from a different copy than
+ * the one that installed (npm tarball: LF; checkout with `core.autocrlf=true`:
+ * CRLF), and telling the user to reinstall over that is a false alarm. The
+ * installer keeps the byte-exact default, so a reinstall always leaves the
+ * destination equal to the source it ran from.
  */
-export function sourceTreeDrift(srcDir, destDir) {
+export function sourceTreeDrift(srcDir, destDir, { ignoreEol = false } = {}) {
   let drift = false;
+  const differs = (to, from) => hashFile(to) !== hashFile(from) && !(ignoreEol && sameText(to, from));
   const walk = (src, dest, prefix) => {
     for (const entry of listDir(src)) {
       const from = path.join(src, entry.name);
@@ -272,7 +279,7 @@ export function sourceTreeDrift(srcDir, destDir) {
         continue;
       }
       if (!entry.isFile()) continue;
-      if (!exists(to) || hashFile(to) !== hashFile(from)) drift = true;
+      if (!exists(to) || differs(to, from)) drift = true;
     }
   };
   walk(srcDir, destDir, '');

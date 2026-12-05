@@ -67,6 +67,7 @@ shipgate engines update cbh
 - `shipgate install --hooks` 为 `claude` / `codex` / `cursor` / `gemini` / `pi` / `antigravity` 安装 `aislop` 钩子，并为 `dsh` 落盘 ShipGate 自带的 `~/.dsh/extensions/aislop-hook/` 扩展（需在 `cordis.patch.yml` 挂载）。
 - 注入一律是托管区块：只改 `<!-- shipgate:begin vN -->…<!-- shipgate:end -->` 之间，其余手写内容一个字节不动；首次改动前自动备份 `*.shipgate-bak.<日期>`。
 - `shipgate doctor` 与 `shipgate status --strict` 检查的是「manifest 里记了任一类产物」的 harness：skill、命令、子代理至少一项，或注入区块。只注入区块的 `qwen` 也在内——它没有 skill，规则文件丢了同样报错。
+- 体检比 skill 时只看内容，换行符不计（CRLF / LF）。npm 包里是 LF、`core.autocrlf=true` 的 git 检出是 CRLF，所以拿 npm 包里的代码去查一台从源码装出来的机器，结论和拿那份源码自己查一样。`install` 不受影响，照旧按字节覆盖。
 - 装完不等于读到了。后接入的 7 个证据只到「程序包会读这个路径」，装完一律做哨兵验证：让 agent 在新会话里复述规则文件的最后一行、列出能用的 skill；复述不出就按 `agent-fleet-ops` skill 的 `references/evidence-and-verification.md` 排查。
 
 **规则文件读取上限**（装了不等于读到了）：三个 agent 读规则文件到固定字节数就停——`antigravity` 24,000 字节、`dsh` 65,536 字节（整条指令链合计）、`zcode` 102,400 字节。托管区块排在上限之外时 `doctor` / `status --strict` 报 error `RULE_BLOCK_TRUNCATED`（退出码 1）；文件超限但区块完好只给 warn `RULE_FILE_OVER_LIMIT`。两者的处置都是拆分脚本，安装器自己不动用户的规则正文：
@@ -117,6 +118,7 @@ shipgate rollback <id>     # 回滚到最近一次备份
 | 症状 | 排查方式 |
 |---|---|
 | agent 不知道有闸或区块是旧版 | 跑 `shipgate doctor` / `shipgate inject` 刷到最新 `v4` 区块 |
+| `doctor` 报 `skill 与源不一致，需要重装：<名字>` | 已部署的 skill 与当前这份源内容对不上：被改过、拷了一半、缺文件。跑 `shipgate install` 重装。只差换行符不会报这一条；成片地报、而重装后换一份代码再查又全报，是 0.5.0 及更早版本体检的误报，见 `agent-fleet-ops` skill 的 `references/failure-casebook.md` FC-18 |
 | `doctor` 报 `RULE_BLOCK_TRUNCATED`（托管区块超出 agent 的读取上限） | 规则文件太大、区块排在了 agent 读不到的位置：按输出的「处理：」一行跑 `fit-rule-file.mjs --agent <id>`（先看计划，确认后加 `--apply`），再跑 `shipgate doctor` |
 | `doctor` 的「过时落点」小节还有目录 | 旧版写错位置、agent 不读的残留：`shipgate install --prune` 停用（只删 manifest 记过且没被动过的）；被指名留下的条目由你决定 |
 | 跑完 `dev-host-init` 后 `doctor` 报 `RULE_BLOCK_TRUNCATED` | 重渲染会把 `GEMINI.md` 整份重写。新版渲染器收尾时自动「拆分 → 写回托管区块」，输出里应有 `[拆分]`/`[OK]` 与 `[恢复]`；看到 `[WARN]` 就按它给的命令手跑 |

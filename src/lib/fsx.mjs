@@ -59,6 +59,24 @@ export function hashFile(p) {
   return hashText(fs.readFileSync(p));
 }
 
+// latin1 keeps every byte, so the comparison below stays byte-oriented.
+const asText = (buffer) => buffer.toString('latin1').split('\r\n').join('\n');
+
+/**
+ * Same content, line endings aside. A checkout made with `core.autocrlf=true`
+ * and an npm tarball hold the same text as CRLF and LF; that is a property of
+ * the copy, not something a reader can see. Files with a NUL byte are binary
+ * and compared as bytes — git never converts their line endings either, so an
+ * EOL-only difference there is a real one.
+ */
+export function sameText(a, b) {
+  const left = fs.readFileSync(a);
+  const right = fs.readFileSync(b);
+  if (left.equals(right)) return true;
+  if (left.includes(0) || right.includes(0)) return false;
+  return asText(left) === asText(right);
+}
+
 export function copyTree(src, dest, { skip = [] } = {}) {
   const written = [];
   ensureDir(dest);

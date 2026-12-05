@@ -152,6 +152,8 @@ node <skills 根>/agent-fleet-ops/scripts/fit-rule-file.mjs --agent antigravity 
 
 skills 的分发判据是**整棵目录摘要**（`hashTree`）：入口 `SKILL.md`、`scripts/`、`references/`、模板任一变化都会重拷；并逐源文件比对目的目录（`sourceTreeDrift`），被篡改或半拷贝的技能会在下次 `install` 自愈。目的端用户自己加的文件不算漂移，不会造成每次安装都报“有变化”。
 
+`doctor` / `status --strict` 用的是同一个比对的宽松版（`ignoreEol`）：只差换行符（CRLF / LF）不算漂移。体检可能跑在另一份副本上——npm 包里是 LF，`core.autocrlf=true` 的检出是 CRLF——为这个让人重装是误报。`install` 本身照旧逐字节：重装后目的目录一定等于它运行的那份源。含 NUL 字节的文件两边都逐字节比。
+
 `agents/*.md` 的 frontmatter 必须带 `name` 与 `description`：Claude Code 只按 frontmatter 的 `name` 注册 subagent（文件名不是回退），缺了整个文件不加载，而安装器照常计入。`scripts/migrate-skillpack.mjs --check` 与 `test/skills.test.mjs` 都会拦。
 
 ## 硬门控产物

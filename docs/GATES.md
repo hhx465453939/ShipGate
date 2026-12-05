@@ -81,7 +81,7 @@ which cbh && cbh --help                # cbh 无 --version，只能看子命令
 
 校验每个受管 harness。「受管」= manifest 里记了任一类已装产物（skill、命令、子代理至少一项，或注入区块）；只注入区块的 `qwen` 也在内，只登记、还没装东西的不在内：
 
-1. manifest 里记录的 skill 文件都在，且与源逐文件一致（判据同 `installSkills`：目的自加文件不算漂移）；
+1. manifest 里记录的 skill 文件都在，且与源逐文件**内容**一致（目的自加文件不算漂移；**换行符不计**——npm 包里是 LF、`core.autocrlf=true` 的检出是 CRLF，同一份内容换一份副本来查不该报漂移。安装器不受影响，照旧按字节覆盖）；
 2. 注入文件里有 `<!-- shipgate:begin vN -->` 区块，**且版本等于当前模板的版本**（旧版残留区块算漂移）；
 3. 带 gate 的 harness 有 `policy.js` 等硬门控产物；
 4. 声明了读取上限的 harness，托管区块整体落在上限之内。几个 agent 读规则文件读到固定字节数就停（Antigravity 24,000、dsh 65,536、ZCode 102,400；见 `docs/HARNESS.md`「规则文件读取上限」），区块排在上限之外就是「装了、校验通过、agent 从没读到」。
