@@ -44,6 +44,23 @@ export function harnessRecord(manifest, id) {
   return manifest.harnesses[id];
 }
 
+/**
+ * The harnesses whose installed artefacts the ship gate has to verify.
+ *
+ * "Managed" is what the manifest records as put on disk, not what the skills
+ * record happens to hold: a harness that only receives the injected block
+ * (qwen has no skills) must stay in doctor and status --strict, while an
+ * adopt-only record - managed, nothing installed yet - has nothing to check.
+ */
+export function managedHarnesses(harnesses, manifest) {
+  return harnesses.filter((harness) => {
+    const record = harnessRecord(manifest, harness.id);
+    if (!record) return false;
+    const lists = [record.skills, record.commands, record.agents];
+    return lists.some((list) => Object.keys(list ?? {}).length > 0) || Boolean(record.inject);
+  });
+}
+
 export function ensureHarnessRecord(manifest, id) {
   manifest.harnesses[id] ??= { managed: false, skills: {}, inject: null, gate: null };
   return manifest.harnesses[id];

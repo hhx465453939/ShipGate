@@ -41,7 +41,12 @@ test('antigravity：skills / workflows 落在 ~/.gemini/config（Antigravity 实
   // 写到 ~/.gemini/antigravity/global_* 的文件不会被加载，而 status / doctor 照样全绿。
   assert.equal(h.skills, '~/.gemini/config/skills');
   assert.equal(h.commands, '~/.gemini/config/global_workflows');
-  assert.ok(h.skillsPath.endsWith(path.join('.gemini', 'config', 'skills')));
+  // 声明路径才是落点：skillsPath 已跟随链接（本机 ~/.gemini/config/skills 指向
+  // ~/.claude/skills），断言它等于把「链接目标长什么样」当成了发布契约。
+  assert.ok(
+    h.skillsDeclaredPath.endsWith(path.join('.gemini', 'config', 'skills')),
+    `skillsDeclaredPath=${h.skillsDeclaredPath}`,
+  );
   assert.ok(h.commandsPath.endsWith(path.join('.gemini', 'config', 'global_workflows')));
   assert.ok(h.injectPath.endsWith(path.join('.gemini', 'GEMINI.md')));
 });
@@ -55,6 +60,15 @@ test('没有内置 harness 把分发物写进 ~/.gemini/antigravity/global_*（A
         `${h.id}.${field} 不得指向 antigravity/global_*`,
       );
     }
+  }
+  // 旧落点只用来停用，绝不能同时是分发目标，否则 --prune 刚装完就删。
+  for (const h of allHarnesses(DEFAULTS).map(resolveHarness)) {
+    const targets = [h.skillsDeclaredPath, h.commandsPath, h.injectPath].filter(Boolean);
+    for (const { dir } of h.legacyPaths) {
+      assert.equal(targets.includes(dir), false, `${h.id} 的分发物不得落进它自己的旧落点 ${dir}`);
+    }
+    const dirs = h.legacyPaths.map((item) => item.dir);
+    assert.equal(new Set(dirs).size, dirs.length, `${h.id} 的旧落点目录有重复`);
   }
 });
 

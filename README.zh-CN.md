@@ -9,7 +9,7 @@
 <br />
 <br />
 
-**一个零运行时依赖的 CLI，把 31 个全周期开发 skill、4 道确定性出厂闸、进程级硬门控、稳健引擎托管与进程外彻夜续航引擎，一次部署到你正在使用的每一个编码智能体。**
+**一个零运行时依赖的 CLI，把 32 个全周期开发 skill、4 道确定性出厂闸、进程级硬门控、稳健引擎托管与进程外彻夜续航引擎，一次部署到你正在使用的每一个编码智能体。**
 
 <p>
   <a href="./README.md">English</a> &nbsp;·&nbsp; <strong>简体中文</strong>
@@ -20,7 +20,7 @@
   <a href="https://github.com/hhx465453939/ShipGate/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/hhx465453939/ShipGate/ci.yml?style=flat-square&labelColor=111315&color=111315&label=ci" alt="CI status" /></a>
   <img src="https://img.shields.io/badge/node-%3E%3D20-111315?style=flat-square&labelColor=111315" alt="Node >= 20" />
   <img src="https://img.shields.io/badge/%E8%BF%90%E8%A1%8C%E6%97%B6%E4%BE%9D%E8%B5%96-0-111315?style=flat-square&labelColor=111315" alt="零依赖" />
-  <img src="https://img.shields.io/badge/harness-9%20%E4%B8%AA%E5%86%85%E7%BD%AE-111315?style=flat-square&labelColor=111315" alt="内置 9 个 Harness" />
+  <img src="https://img.shields.io/badge/harness-16%20%E4%B8%AA%E5%86%85%E7%BD%AE-111315?style=flat-square&labelColor=111315" alt="内置 16 个 Harness" />
   <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-111315?style=flat-square&labelColor=111315" alt="MIT 协议" /></a>
 </p>
 
@@ -28,9 +28,9 @@
   <a href="#agent-first-一键部署">快速开始</a> &nbsp;/&nbsp;
   <a href="#四道闸">四道闸</a> &nbsp;/&nbsp;
   <a href="#安全闸双模式与稳健引擎托管">安全与 cbh</a> &nbsp;/&nbsp;
-  <a href="#harness-矩阵与门控分级">9 大 Harness</a> &nbsp;/&nbsp;
+  <a href="#harness-矩阵与门控分级">16 大 Harness</a> &nbsp;/&nbsp;
   <a href="#进程外彻夜续航与三层记忆loop-engine">彻夜续航</a> &nbsp;/&nbsp;
-  <a href="#31-个全周期开发-skill">31 个 Skill</a>
+  <a href="#32-个全周期开发-skill">32 个 Skill</a>
 </p>
 
 </div>
@@ -47,7 +47,7 @@ ShipGate 把整个交付流水线收束成**一条轻量、确定性、零运行
   01 / SPEC           02 / QUALITY           03 / SECURITY            04 / SHIP
   ┌───────────────┐   ┌──────────────────┐   ┌────────────────────┐   ┌──────────────────┐
   │ CHG 契约三件套 │──▶│ 反 AI Slop 评分  │──▶│ 本地静态审计 / 密钥 │──▶│ 产物一致性校验   │
-  │ PRD+SPEC+TR   │   │ aislop (--staged)│   │ + 外打专项(--scope)│   │ 9 Harness 同步   │
+  │ PRD+SPEC+TR   │   │ aislop (--staged)│   │ + 外打专项(--scope)│   │ 16 Harness 同步  │
   └───────────────┘   └──────────────────┘   └────────────────────┘   └──────────────────┘
     改代码前            编辑后 / 提交前         提交前 / 授权渗透        部署 / 升级后
 ```
@@ -93,7 +93,7 @@ shipgate doctor                             # 体检：skills、注入区块、�
 | **`quality`** | 每次编辑后 / 提交前 | `shipgate quality [--changes\|--staged]` | [`aislop`](https://github.com/scanaislop/aislop) | 分数 `< min`（默认 80）或有 error 级发现 → exit `1`；引擎异常（`scoreable=false`）→ exit `3` |
 | **`security`（日常）** | 提交前 / PR / Loop DoD | `shipgate security [--changes\|--staged]` | 内置 + `aislop` `security/*` | 发现明文私钥、API Token、含密码连接串或注入/XSS/eval 错误 → exit `1`（**绝不发外网包**） |
 | **`security`（外打）** | 授权外部渗透 / 漏洞挖掘 | `shipgate security --scope <scope.md>` | [`Claude-BugHunter`](https://github.com/elementalsouls/Claude-BugHunter)（`cbh`） | 无合法 `--scope` → exit `2` 拒绝；缺 `cbh` → exit `3`。**永不自动执行** |
-| **`ship`** | 安装 / 升级 / 换 harness 后 | `shipgate doctor` / `shipgate status --strict` | 内置 | 技能漂移、注入区块过期或硬门控不完整 → exit `1` |
+| **`ship`** | 安装 / 升级 / 换 harness 后 | `shipgate doctor` / `shipgate status --strict` | 内置 | 技能漂移、注入区块过期、硬门控不完整，或托管区块落在 agent 的规则文件读取上限之外（装了但 agent 读不到）→ exit `1`；文件超限而区块完好只提醒 |
 
 ### 增量质量检查（大仓库提交前秒级出分）
 
@@ -163,7 +163,16 @@ shipgate engines update all               # 同步更新 aislop 与 cbh
 | **Gemini CLI** | `~/.gemini` *（非纯 Antigravity）* | `~/.gemini/skills` | — | — | `~/.gemini/GEMINI.md` | 软约束 | `aislop hook --gemini` |
 | **Cursor** | `~/.cursor` | `~/.cursor/skills` | — | — | `~/.cursor/rules/shipgate.mdc` | 软约束 | `aislop hook --cursor` |
 | **Kimi Code** | `~/.kimi-code` | `~/.kimi-code/skills` | — | — | `~/.kimi-code/AGENTS.md` | 软约束 | — |
+| **Kiro** | `~/.kiro` | `~/.kiro/skills` | — | — | `~/.kiro/steering/shipgate.md` | 软约束 | — |
+| **Trae** | `~/.trae` | `~/.trae/skills` | — | — | `~/.trae/user_rules.md` | 软约束 | — |
+| **Qoder CLI** | `~/.qoder` | `~/.agents/skills` | — | — | `~/.qoder/AGENTS.md` | 软约束 | — |
+| **Cline** | `~/.cline` | `~/.agents/skills` | — | — | `~/.cline/rules/shipgate.md` | 软约束 | — |
+| **CodeBuddy** | `~/.codebuddy` | `~/.codebuddy/skills` | — | — | `~/.codebuddy/rules/shipgate.mdc` | 软约束 | — |
+| **Qwen Code** | `~/.qwen` | — *（没有 skills 机制）* | — | — | `~/.qwen/QWEN.md` | 软约束（只有注入区块） | — |
+| **WorkBuddy** | `~/.workbuddy` | `~/.workbuddy/skills` | — | — | — | 软约束（只装 skill） | — |
 | **自定义** | `~/.config/shipgate/config.json` | 可配 | 可配 | 可配 | 可配 | 可选硬拦截 | — |
+
+内置的每一行只写有程序级证据的路径——证据取自 agent 自己的程序包，带版本记在 `agent-fleet-ops` skill 的 agent 卡片里；证据不齐的 agent 不进表。`qoder`、`cline` 与 pi / dsh 共用 `~/.agents/skills`；Qwen Code 没有 skills 机制，只注入区块；WorkBuddy 没有合适的规则文件，只装 skill。
 
 ### 硬门控策略管理（`pi` / `dsh`）
 
@@ -195,10 +204,10 @@ shipgate stats                             # tokens 与每轮注入字节 p50-p9
 
 ---
 
-## 31 个全周期开发 Skill
+## 32 个全周期开发 Skill
 
 <details>
-<summary><strong>展开查看 31 个随包分发的 Skill 清单</strong></summary>
+<summary><strong>展开查看 32 个随包分发的 Skill 清单</strong></summary>
 
 | 阶段 | Skill |
 |---|---|
@@ -207,7 +216,7 @@ shipgate stats                             # tokens 与每轮注入字节 p50-p9
 | **调试** | `code-debugger` · `debug-ui` · `dev-env-scan` |
 | **质量与安全** | `code-review` · `security-audit` · `ux-experience-audit` · `shipgate-quality` · `shipgate-security` |
 | **续航与记忆** | `loop-runner` · `shipgate-context-compact` · `subagent-contract` · `overnight-playbook` |
-| **发布与元能力** | `iteration-manager` · `nodejs-npm-auto-release` · `gh-actions-architect` · `fork-sync` · `dev-host-init` · `discover-skill-opportunities` · `shipgate` · `shipgate-install` |
+| **发布与元能力** | `iteration-manager` · `nodejs-npm-auto-release` · `gh-actions-architect` · `fork-sync` · `dev-host-init` · `agent-fleet-ops` · `discover-skill-opportunities` · `shipgate` · `shipgate-install` |
 
 </details>
 
@@ -221,7 +230,7 @@ shipgate stats                             # tokens 与每轮注入字节 p50-p9
 
 ```bash
 npm test                                   # 全量 node:test 单测
-npm run skillpack:check                    # 校验 31 个 skill 与 24 个 command 的 frontmatter
+npm run skillpack:check                    # 校验 32 个 skill 与 24 个 command 的 frontmatter
 npm run sensitive:check                    # 公开仓库零敏感信息泄露检查
 node bin/shipgate.mjs spec check           # 校验 CHG 契约完整性
 node bin/shipgate.mjs quality --changes    # 增量质量闸（aislop）

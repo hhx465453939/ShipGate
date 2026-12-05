@@ -3,14 +3,14 @@ import path from 'node:path';
 import { VERSION, packageRoot } from '../version.mjs';
 import { c, log, table } from '../lib/log.mjs';
 import { backupOnce, copyTree, earliestBackup, exists, latestBackup, readIfExists, writeText } from '../lib/fsx.mjs';
-import { ensureHarnessRecord, harnessRecord, loadManifest, saveManifest } from '../lib/state.mjs';
+import { ensureHarnessRecord, harnessRecord, loadManifest, managedHarnesses, saveManifest } from '../lib/state.mjs';
 import { allHarnesses, capabilities, detected, getHarness, resolveHarness, selectHarnesses } from '../harness/index.mjs';
-import { installAgents, installCommands, installSkills, listSkillNames, pruneSkills, skillsSource, auditSkillRoot, detectFlatSkillDuplicates, skillsBackupDir } from '../lib/skills.mjs';
+import { installAgents, installCommands, installSkills, listSkillNames, pruneSkills, retireLegacyArtifacts, skillsSource, auditSkillRoot, detectFlatSkillDuplicates, skillsBackupDir } from '../lib/skills.mjs';
 import { blockVersion, cursorFrontmatter, renderBlock, upsertBlock } from '../inject/render.mjs';
 import { gateStatus, installGateBundle, loadPolicy, syncPolicyToHarnesses, detectLegacyGates } from '../lib/gate.mjs';
 import { checkEngines, missingEngineHints, reportEngines, resolveAislop } from '../lib/engines.mjs';
 import { CBH_REPO_URL, checkCbhUpstream, installCbhCli, resolveCbhSource, syncCbhSource } from '../lib/cbh.mjs';
-import { runShipGate } from '../gates/ship.mjs';
+import { ruleFileFindings, runShipGate } from '../gates/ship.mjs';
 import { run } from '../lib/exec.mjs';
 import { checkLatest, checkedToday, markChecked, selfUpdate } from '../lib/update.mjs';
 import { askSelection, printPlan } from './ask.mjs';
@@ -40,11 +40,15 @@ export function installOne(ctx, harness, manifest) {
   record.version = VERSION;
   record.managed = true;
 
+  // Before installSkills() refreshes the record: the old-location copies only
+  // match the recorded hashes while the record still describes them.
+  const retired = ctx.flags.prune ? retireLegacyArtifacts(harness, record, { dryRun }) : null;
   const skills = installSkills(harness, record, { dryRun });
   const commands = installCommands(harness, record, { dryRun });
   const agents = installAgents(harness, record, { dryRun });
   const gate = installGateBundle(harness, { dryRun });
   const inject = injectOne(harness, ctx.cfg, { dryRun });
+  const ruleFindings = dryRun ? [] : ruleFileFindings(harness);
 
   if (!dryRun && inject.action !== 'none') {
     record.inject = {
@@ -57,6 +61,12 @@ export function installOne(ctx, harness, manifest) {
   const pruned = ctx.flags.prune ? pruneSkills(harness, record, { dryRun }) : [];
 
   log.step(`${harness.label} (${harness.id})${dryRun ? c.dim(' — dry-run') : ''}`);
+  if (retired?.removed.length) {
+    log.ok(`  旧落点已停用 ${retired.removed.length} 项${dryRun ? '（dry-run）' : ''}：${retired.removedDirs.join('、') || harness.legacyPaths.map((item) => item.dir).join('、')}`);
+  }
+  if (retired?.kept.length) {
+    log.warn(`  旧落点里有 ${retired.kept.length} 项 manifest 没记、被改过或形状不对，没动：${retired.kept.map((item) => item.name).join('、')}`);
+  }
   if (skills.installed.length) log.ok(`  skills ${skills.installed.length} 个（共 ${listSkillNames().length} 个可分发）`);
   else if (!harness.skillsPath) log.info(`  ${c.dim('skills 跳过：harness 无 skills 目录')}`);
   if (skills.skipped.length) log.info(`  ${c.dim(`skills 无变化 ${skills.skipped.length} 个（hash 一致）`)}`);
@@ -72,6 +82,10 @@ export function installOne(ctx, harness, manifest) {
   if (agents.skippedReason) log.info(`  ${c.dim(`agents 跳过：${agents.skippedReason}`)}`);
   if (harness.gateDest) log.ok(`  硬门控 → ${harness.gateDest}（${gate.kind} 适配，policy 已合并）`);
   if (inject.action !== 'none') log.ok(`  注入 → ${harness.injectPath} [${inject.action}]`);
+  for (const finding of ruleFindings) {
+    log.warn(`  ${finding.message}`);
+    log.info(`  ${c.dim(`处理：${finding.remedy}`)}`);
+  }
   for (const name of pruned) log.info(`  ${c.dim(`已清理旧 skill ${name}`)}`);
 }
 
@@ -168,6 +182,36 @@ export function reportLegacyGates(home) {
   return findings;
 }
 
+/** One cell of doctor's table: what the injected rule file currently holds. */
+function injectCell(harness) {
+  if (!harness.injectPath) return '-';
+  if (!exists(harness.injectPath)) return 'missing';
+  const version = blockVersion(readIfExists(harness.injectPath) ?? '') ?? 'no-block';
+  return ruleFileFindings(harness).length > 0 ? `${version}(超限)` : version;
+}
+
+/**
+ * Report-only: locations an earlier ShipGate wrote to that the agent no longer
+ * reads. `install --prune` retires them; doctor only says what is there and
+ * what would be left alone.
+ */
+function reportLegacyLocations(manifest, harnesses) {
+  const findings = [];
+  for (const harness of harnesses.filter((h) => h.legacyPaths?.length > 0 && detected(h))) {
+    const dirs = harness.legacyPaths.map((item) => item.dir).filter(exists);
+    if (dirs.length === 0) continue;
+    const scan = retireLegacyArtifacts(harness, harnessRecord(manifest, harness.id) ?? {}, { dryRun: true });
+    findings.push({
+      message: `${harness.label}（${harness.id}）的过时落点还在（agent 不读这里）：${dirs.join('、')}；其中 ${scan.removed.length} 项可停用 → shipgate install --prune`,
+      kept:
+        scan.kept.length > 0
+          ? `${scan.kept.length} 项不是 ShipGate 现在分发的那一份，没动：${scan.kept.map((item) => `${item.name}（${item.reason}）`).join('、')}`
+          : null,
+    });
+  }
+  return findings;
+}
+
 export const AISLOP_CLI_HOOK_HARNESSES = ['claude', 'codex', 'cursor', 'gemini', 'pi'];
 export const AISLOP_PROJECT_ONLY_HOOKS = ['antigravity'];
 
@@ -256,10 +300,6 @@ export async function doctor(ctx) {
   for (const harness of harnesses) {
     const record = harnessRecord(manifest, harness.id) ?? {};
     const caps = capabilities(harness);
-    const injectState =
-      harness.injectPath && exists(harness.injectPath)
-        ? (blockVersion(readIfExists(harness.injectPath) ?? '') ?? 'no-block')
-        : 'missing';
     const status = caps.gate ? gateStatus(harness) : null;
     rows.push([
       harness.id,
@@ -267,7 +307,7 @@ export async function doctor(ctx) {
       caps.skills ? `${Object.keys(record.skills ?? {}).length}/${listSkillNames().length}` : '-',
       `${Object.keys(record.commands ?? {}).length}${caps.commands ? '' : '(-)'}`,
       `${Object.keys(record.agents ?? {}).length}${caps.agents ? '' : '(-)'}`,
-      injectState,
+      injectCell(harness),
       status ? (status.installed ? `on(${status.mode})` : 'missing') : '-',
     ]);
   }
@@ -388,11 +428,22 @@ export async function doctor(ctx) {
     }
   }
 
-  const managed = harnesses.filter((h) => Object.keys(harnessRecord(manifest, h.id)?.skills ?? {}).length);
-  const ship = runShipGate({ harnesses: managed, manifest, skillsSource: skillsSource() });
+  const staleLocations = reportLegacyLocations(manifest, harnesses);
+  if (staleLocations.length > 0) {
+    log.title('过时落点（agent 不读；带 --prune 才停用）');
+    for (const item of staleLocations) {
+      log.warn(`  ${item.message}`);
+      if (item.kept) log.warn(`    ${c.dim(item.kept)}`);
+    }
+  }
+
+  const ship = runShipGate({ harnesses: managedHarnesses(harnesses, manifest), manifest, skillsSource: skillsSource() });
   log.title('产物一致性');
   log.plain(`${ship.ok ? c.green('✔') : c.red('✖')} ${ship.summary}`);
-  for (const finding of ship.findings.slice(0, 10)) log.info(`  ${c.dim(`${finding.harness ?? ''} ${finding.message}`)}`);
+  for (const finding of ship.findings.slice(0, 10)) {
+    log.info(`  ${c.dim(`${finding.harness ?? ''} ${finding.message}`)}`);
+    if (finding.remedy) log.info(`  ${c.dim(`处理：${finding.remedy}`)}`);
+  }
 
   // A health check that prints ✖ and exits 0 is a decoration, not a gate.
   return ship.ok ? 0 : 1;
@@ -526,7 +577,7 @@ export async function inject(ctx) {
 export function status(ctx) {
   const manifest = loadManifest();
   const harnesses = allHarnesses(ctx.cfg).map(resolveHarness);
-  const managed = harnesses.filter((h) => Object.keys(harnessRecord(manifest, h.id)?.skills ?? {}).length);
+  const managed = managedHarnesses(harnesses, manifest);
   // --strict turns the read-only view into the ship gate's verdict, so CI can
   // fail on drift. Without it the command stays a plain status table.
   const ship = ctx.flags.strict ? runShipGate({ harnesses: managed, manifest, skillsSource: skillsSource() }) : null;
@@ -552,12 +603,16 @@ export function status(ctx) {
   }
   log.title('ShipGate 受管状态');
   log.plain(table(rows, ['harness', 'state', 'skills', 'cmds', 'agents', 'inject', 'version', 'gate']));
-  if (ship && !ship.ok) {
-    log.title('产物一致性');
-    log.plain(`${c.red('✖')} ${ship.summary}`);
-    for (const finding of ship.findings.slice(0, 10)) log.info(`  ${c.dim(`${finding.harness ?? ''} ${finding.message}`)}`);
+  if (!ship) return 0;
+  log.title('产物一致性');
+  log.plain(ship.ok ? `${c.green('✔')} ${ship.summary}` : `${c.red('✖')} ${ship.summary}`);
+  // A pass with reminders must still show them: a rule file past an agent's read
+  // limit is invisible in a green table.
+  for (const finding of ship.findings) {
+    log.warn(`  ${finding.harness ?? ''} ${finding.message}`.trim());
+    if (finding.remedy) log.info(`  ${c.dim(`处理：${finding.remedy}`)}`);
   }
-  return ship && !ship.ok ? 1 : 0;
+  return ship.ok ? 0 : 1;
 }
 
 function pickIds(ctx) {

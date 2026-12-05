@@ -41,7 +41,7 @@ SHIPGATE_GITHUB_MIRROR=https://ghfast.top/ shipgate engines install cbh
 shipgate engines update cbh
 ```
 
-## 三、内置 9 个 Harness 矩阵
+## 三、内置 16 个 Harness 矩阵
 
 | harness | 探测目录 | skills | commands / workflows | agents | 注入区块 | 门控分级 |
 |---|---|---|---|---|---|---|
@@ -54,10 +54,29 @@ shipgate engines update cbh
 | `gemini` | `~/.gemini` | `~/.gemini/skills` | — | — | `~/.gemini/GEMINI.md` | 软约束 |
 | `cursor` | `~/.cursor` | `~/.cursor/skills` | — | — | `~/.cursor/rules/shipgate.mdc` | 软约束 |
 | `kimi` | `~/.kimi-code` | `~/.kimi-code/skills` | — | — | `~/.kimi-code/AGENTS.md` | 软约束 |
+| `kiro` | `~/.kiro` | `~/.kiro/skills` | — | — | `~/.kiro/steering/shipgate.md` | 软约束 |
+| `trae` | `~/.trae` | `~/.trae/skills` | — | — | `~/.trae/user_rules.md` | 软约束 |
+| `qoder` | `~/.qoder` | `~/.agents/skills` | — | — | `~/.qoder/AGENTS.md` | 软约束 |
+| `cline` | `~/.cline` | `~/.agents/skills` | — | — | `~/.cline/rules/shipgate.md` | 软约束 |
+| `codebuddy` | `~/.codebuddy` | `~/.codebuddy/skills` | — | — | `~/.codebuddy/rules/shipgate.mdc` | 软约束 |
+| `qwen` | `~/.qwen` | —（没有 skills 机制） | — | — | `~/.qwen/QWEN.md` | 软约束（只有注入区块） |
+| `workbuddy` | `~/.workbuddy` | `~/.workbuddy/skills` | — | — | —（没有合适的规则文件） | 软约束（只装 skill） |
 
-- 高智能体（`claude`、`codex`、`antigravity`、`zcode`、`gemini`、`cursor`、`kimi`）一律走软约束（skills + 注入区块），不装硬门控。
+- 高智能体（上表除 `pi`、`dsh` 外的 14 个）一律走软约束，不装硬门控。其中后接入的 7 个（`kiro`、`trae`、`qoder`、`cline`、`codebuddy`、`qwen`、`workbuddy`）连命令、子代理、`--hooks` 也不装：这几项的格式是否与现有分发物兼容没有证据，就不硬造目录。
+- 表里每一行只写有程序级证据的路径（证据取自 agent 自己的程序包，带版本记在 `agent-fleet-ops` skill 的 `references/agent-cards.md`）。后 7 个的落点各有原因，不要为了整齐改到别的目录：`qoder`、`cline` 与 pi / dsh 共用 `~/.agents/skills`；`codebuddy` 的命令行只读第一个技能根，所以用专属根；`qwen` 的程序包里没有读 `SKILL.md` 的逻辑，只注入区块；`workbuddy` 没有放托管区块的安全位置，只装 skill。原因与证据见 `docs/HARNESS.md`「后接入的 7 个 agent：落点怎么选」。
 - `shipgate install --hooks` 为 `claude` / `codex` / `cursor` / `gemini` / `pi` / `antigravity` 安装 `aislop` 钩子，并为 `dsh` 落盘 ShipGate 自带的 `~/.dsh/extensions/aislop-hook/` 扩展（需在 `cordis.patch.yml` 挂载）。
 - 注入一律是托管区块：只改 `<!-- shipgate:begin vN -->…<!-- shipgate:end -->` 之间，其余手写内容一个字节不动；首次改动前自动备份 `*.shipgate-bak.<日期>`。
+- `shipgate doctor` 与 `shipgate status --strict` 检查的是「manifest 里记了任一类产物」的 harness：skill、命令、子代理至少一项，或注入区块。只注入区块的 `qwen` 也在内——它没有 skill，规则文件丢了同样报错。
+- 装完不等于读到了。后接入的 7 个证据只到「程序包会读这个路径」，装完一律做哨兵验证：让 agent 在新会话里复述规则文件的最后一行、列出能用的 skill；复述不出就按 `agent-fleet-ops` skill 的 `references/evidence-and-verification.md` 排查。
+
+**规则文件读取上限**（装了不等于读到了）：三个 agent 读规则文件到固定字节数就停——`antigravity` 24,000 字节、`dsh` 65,536 字节（整条指令链合计）、`zcode` 102,400 字节。托管区块排在上限之外时 `doctor` / `status --strict` 报 error `RULE_BLOCK_TRUNCATED`（退出码 1）；文件超限但区块完好只给 warn `RULE_FILE_OVER_LIMIT`。两者的处置都是拆分脚本，安装器自己不动用户的规则正文：
+
+```bash
+node <skills 根>/agent-fleet-ops/scripts/fit-rule-file.mjs --agent antigravity           # 只看计划
+node <skills 根>/agent-fleet-ops/scripts/fit-rule-file.mjs --agent antigravity --apply   # 备份后拆分
+```
+
+**过时落点**：旧版 ShipGate 写过、agent 现在不读的目录（目前是 Antigravity 的 `~/.gemini/antigravity/global_skills` 与 `global_workflows`）。`shipgate doctor` 的「过时落点」小节列出还在的目录和可停用的项数；`shipgate install --prune` 只删「manifest 记过、内容没被动过」的条目，其余指名留下，目录空了才删目录。不带 `--prune` 什么都不删。
 
 ## 四、自定义 Harness 配置
 
@@ -75,11 +94,14 @@ shipgate engines update cbh
       "detect": "~/.myagent",
       "skills": "~/.myagent/skills",
       "commands": "~/.myagent/commands",
-      "inject": "~/.myagent/AGENTS.md"
+      "inject": "~/.myagent/AGENTS.md",
+      "ruleLimitBytes": 24000
     }
   }
 }
 ```
+
+`ruleLimitBytes` 可省略；写的话必须是有程序级证据的字节上限（正整数），ship 闸才会判断托管区块有没有被截断。接新 agent 的路径先按 `agent-fleet-ops` skill 的 `references/evidence-and-verification.md` §4 取证，装完做「agent 真读到了」的验证。
 
 ## 五、升级、受管、撤回、回滚与排障
 
@@ -95,6 +117,9 @@ shipgate rollback <id>     # 回滚到最近一次备份
 | 症状 | 排查方式 |
 |---|---|
 | agent 不知道有闸或区块是旧版 | 跑 `shipgate doctor` / `shipgate inject` 刷到最新 `v4` 区块 |
+| `doctor` 报 `RULE_BLOCK_TRUNCATED`（托管区块超出 agent 的读取上限） | 规则文件太大、区块排在了 agent 读不到的位置：按输出的「处理：」一行跑 `fit-rule-file.mjs --agent <id>`（先看计划，确认后加 `--apply`），再跑 `shipgate doctor` |
+| `doctor` 的「过时落点」小节还有目录 | 旧版写错位置、agent 不读的残留：`shipgate install --prune` 停用（只删 manifest 记过且没被动过的）；被指名留下的条目由你决定 |
+| 跑完 `dev-host-init` 后 `doctor` 报 `RULE_BLOCK_TRUNCATED` | 重渲染会把 `GEMINI.md` 整份重写。新版渲染器收尾时自动「拆分 → 写回托管区块」，输出里应有 `[拆分]`/`[OK]` 与 `[恢复]`；看到 `[WARN]` 就按它给的命令手跑 |
 | `cbh` 克隆超时 | 跑 `shipgate engines install cbh`（自动切国内镜像）或设 `SHIPGATE_GITHUB_MIRROR` |
 | `quality` 报退出码 3 | 跑 `shipgate doctor` 与 `aislop doctor`，区分未安装与引擎不兼容 |
 | 旧 harness（如迁移到 Antigravity 的 `gemini`）报缺失 | 跑 `shipgate revoke gemini` 清理旧受管记录 |

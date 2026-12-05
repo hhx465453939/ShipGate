@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { packageRoot } from '../version.mjs';
-import { backupOnce, copyTree, exists, hashFile, listDir, readText, removeDir, today } from './fsx.mjs';
+import { backupOnce, copyTree, exists, hashFile, isSymlink, listDir, readText, removeDir, today } from './fsx.mjs';
 import { stateDir } from './state.mjs';
 
 /** Agent Skills spec limits — the same thresholds pi enforces on load. */
@@ -344,4 +344,53 @@ export function pruneSkills(harness, record, { dryRun = false } = {}) {
     removed.push(name);
   }
   return removed;
+}
+
+const LEGACY_SHAPE = { skills: 'isDirectory', commands: 'isFile' };
+
+/**
+ * Retire what an earlier ShipGate left in a location the agent no longer reads.
+ *
+ * An entry goes only when the manifest recorded it for this harness and its
+ * content still hashes to the recorded value: that is exactly "an untouched
+ * ShipGate copy". Anything else — unrecorded, edited, or the wrong shape —
+ * stays and is named, so the operator can decide. A linked directory (or a
+ * linked entry) is never followed: its target may well be a live skills root.
+ * The manifest itself is left alone: its entries describe the skill, and the
+ * current location keeps using them.
+ */
+export function retireLegacyArtifacts(harness, record, { dryRun = false } = {}) {
+  const result = { removed: [], kept: [], removedDirs: [] };
+  for (const { kind, dir } of harness.legacyPaths ?? []) {
+    if (!exists(dir)) continue;
+    if (isSymlink(dir)) {
+      result.kept.push({ kind, name: dir, reason: '目录是链接，不跟随' });
+      continue;
+    }
+    const entries = listDir(dir);
+    let removable = 0;
+    for (const entry of entries) {
+      const recorded = record[kind]?.[entry.name]?.hash;
+      const full = path.join(dir, entry.name);
+      let reason = null;
+      if (!entry[LEGACY_SHAPE[kind]] || isSymlink(full)) reason = '形状不对，不是 ShipGate 分发的';
+      else if (!recorded) reason = 'manifest 没记';
+      else if ((kind === 'skills' ? hashTree(full) : hashFile(full)) !== recorded) reason = '哈希与 manifest 不一致';
+      if (reason) {
+        result.kept.push({ kind, name: entry.name, reason });
+        continue;
+      }
+      removable += 1;
+      result.removed.push({ kind, name: entry.name });
+      if (!dryRun) removeDir(full);
+    }
+    // An empty leftover directory is removed too; one that still holds entries
+    // the user may own is not.
+    const empty = dryRun ? removable === entries.length : listDir(dir).length === 0;
+    if (empty) {
+      if (!dryRun) removeDir(dir);
+      result.removedDirs.push(dir);
+    }
+  }
+  return result;
 }

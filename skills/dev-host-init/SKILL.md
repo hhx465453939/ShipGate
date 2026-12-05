@@ -167,13 +167,18 @@ pi / agent 目录→ ~/.pi（或 %USERPROFILE%\.pi）存在性、~/.claude、~/.
 4. **TOOLING 段** → `agent-reference/tooling.md`（图谱工具指南：CLI 速查/场景映射表/三层 fallback 状态机/反例/决策树，含 `{{DEV_ROOT}}` 与 `{{CODEBASE_MCP_DOCS}}` 渲染）；工具名一律按「功能」写参考名，并注明以当前实际部署 schema 为准
 4'. **Q3 视觉** → 选中风格/自填种子时生成 `agent-reference/visualization.md`（泵基调 + 主/强调/背景/正文 + 语义渐变），并在注入正文回填 `{{ART_STYLE_SUMMARY}}`；跳过则不生成、正文写"未在问卷选择"
 5. **APPEND 段** → 探测到 pi（`~/.pi` 或 `%USERPROFILE%\.pi`）时写 `.pi/agent/APPEND_SYSTEM.md`；同时把 `templates/graph-first-gate.ts` 复制到 `.pi/agent/extensions/`（已存在且 md5 不同时提示用户 diff 决定）；提示 `pi` 重启或 `/reload` 生效（**项目级不部署**）
-6. **全产物检查**：每个写出的文件不允许残留任何 `{{`；镜像间 cmp 逐字一致（已确认 4 镜像 md5 相同）；network.md / type-map.md 等用户自建参考不生成、触发表自洽
+5'. **收尾两步**（只在全球作用域、非 `--dry-run` 时；`render-now.py` 自己做，顺序不能反）：第 1 步是整份重写四份主文档，会把 `shipgate install` 写进去的托管区块冲掉，也会把 `GEMINI.md` 重新撑大——而 Antigravity 单个规则文件只读前 24,000 字节。所以写完后依次：
+   - **拆分**：`node <agent-fleet-ops>/scripts/fit-rule-file.mjs --agent antigravity --home <主目录> --apply`。脚本自己判断要不要拆，并把上限之后的章节挪进旁路插件规则（`~/.gemini/config/plugins/user-rules-ext/`），还会给还没写回的托管区块留位；
+   - **写回托管区块**：被重写的旧文件里只要有一份含 `<!-- shipgate:begin`，就跑 `shipgate inject --harness <这些文件对应的 agent>`——只写回被这次覆写冲掉的，不给本机其他 agent 新添区块（你 revoke 掉的保持 revoke）。
+   
+   输出里对应 `[拆分]`（或不需要拆时的 `[OK]`）与 `[恢复]`。出现 `[WARN]` 说明那一步没做成：按它后面给出的命令手跑，渲染结果照常保留。
+6. **全产物检查**：每个写出的文件不允许残留任何 `{{`；镜像间 cmp 逐字一致（已确认 4 镜像 md5 相同）；network.md / type-map.md 等用户自建参考不生成、触发表自洽。全局作用域最后跑一次 `shipgate doctor`：四份主文档都应含托管区块，`GEMINI.md` 不应再报 `RULE_BLOCK_TRUNCATED`
 
 ### Phase 6: 写入 + 报告（含备份与分层增量）
 
 1. 目标文件已存在 → 备份为 `<原名>.hostinit-bak.<YYYYmmddHHMMSS>` 再写入（同一目标只保留最近 1 份，旧备份自动清理；`HOSTINIT_BACKUP_KEEP=N` 可调整）
 2. 按三平台路径表写入（Linux/macOS/WSL 用 `$HOME/...`；Windows 原生用 `$env:USERPROFILE\...`；项目模式用 `./...`）
-3. 输出报告：环境画像摘要 / **问卷选择回显（作用域/规格/美术/部署/偏好，含跳过项）** / 缺口清单（已装✓ 未装⚠）/ 各层产物写入位置 / pi 强化层部署状态 / 下一步建议
+3. 输出报告：环境画像摘要 / **问卷选择回显（作用域/规格/美术/部署/偏好，含跳过项）** / 缺口清单（已装✓ 未装⚠）/ 各层产物写入位置 / pi 强化层部署状态 / 收尾两步的结果（拆分、托管区块恢复，有没有 `[WARN]`）/ 下一步建议
 
 ## 分层增量更新规则（产物已存在时）
 

@@ -12,6 +12,8 @@ description: 宿主机一键初始化 — 强制问卷(作用域/规格/美术�
 
 三平台写入路径：Linux/macOS/WSL 用 `$HOME/...`；Windows 原生用 `$env:USERPROFILE\...`（详见 SKILL.md 与 environment.md 路径表）；项目级用 `./...`。落地用 `render-now.py --config <问卷JSON>`，先 `--dry-run` 确认落点再真写；已存在产物先备份 `*.hostinit-bak.<时间戳>`。
 
+全局作用域写完后渲染器自动做两步收尾（顺序不能反）：① `GEMINI.md` 超过 Antigravity 的 24,000 字节读取上限就拆分（`agent-fleet-ops` 的 `fit-rule-file.mjs --agent antigravity --apply`，并给托管区块留位）；② 旧文件里有 ShipGate 托管区块的，跑 `shipgate inject` 写回。输出里看 `[拆分]`/`[OK]` 和 `[恢复]`；有 `[WARN]` 就照它给的命令手跑。
+
 $ARGUMENTS
 
 ## 关联 Skill（网络调度协议）

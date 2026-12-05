@@ -43,6 +43,7 @@ import importlib.util
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 
@@ -51,6 +52,15 @@ TEMPLATE = os.path.normpath(os.path.join(SCRIPT_DIR, "..", "templates", "host-in
 GATE_TPL = os.path.normpath(os.path.join(SCRIPT_DIR, "..", "templates", "graph-first-gate.ts"))
 HOME = os.path.expanduser("~")
 DEV_ROOT = os.environ.get("DEV_HOST_DEV_ROOT") or os.path.join(HOME, "Development")
+# 覆写前带 ShipGate 托管区块的主文档（规范化的绝对路径；见第 8 步）：只写回这些，不给别的 agent 新添区块。
+HAD_SHIPGATE = set()
+# 每份镜像对应哪些 ShipGate harness；与 ShipGate 内置表的一致性由 test/rule-limit.test.mjs 钉死。
+MIRROR_HARNESSES = json.load(open(os.path.join(SCRIPT_DIR, "shipgate-mirrors.json"), encoding="utf-8"))
+
+
+def file_key(rel):
+    """主目录相对路径 → 规范化绝对路径（Windows 不分大小写）。"""
+    return os.path.normcase(os.path.abspath(os.path.expanduser(rel)))
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--project", default=None,
@@ -348,6 +358,11 @@ def prune_backups(path, keep=None):
 def w(path, text, backup=False):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     if backup and os.path.exists(path):
+        # 整份覆写会把 `shipgate install` 写入的托管区块一并移走：先记下是哪一份，写完后用 ShipGate
+        # 自己的命令写回（见第 8 步）。
+        with open(path, encoding="utf-8", errors="replace") as f:
+            if "shipgate:begin" in f.read():
+                HAD_SHIPGATE.add(file_key(path))
         # 秒级时间戳在同一秒内二次写同一目标会撞名（Windows os.rename 不覆盖），
         # 加序号保证唯一；否则“保留最近 1 份”的备份会以崩溃形式失败。
         ts = __import__("time").strftime("%Y%m%d%H%M%S")
@@ -522,6 +537,66 @@ if SCOPE_GLOBAL:
     with open(os.path.join(HOME, ".dev-host-profile.json"), "w", encoding="utf-8") as f:
         json.dump(h, f, ensure_ascii=False, indent=2)
     print("[写] ~/.dev-host-profile.json")
+
+    # ---------- 8. 收尾：渲染器自己造成的两件事自己做掉（仅全局作用域） ----------
+    # 8a. GEMINI.md 超 Antigravity 读取上限 → 自动拆分（先于 8b：拆分要为托管区块留位）
+    # 8b. 覆写移走了 ShipGate 托管区块 → shipgate inject 写回
+    # 两步都是尽力而为：失败只告警并给出可照抄的命令，渲染结果照常保留。
+    def run_tool(cmd):
+        """输出按 UTF-8 解码：中文 Windows 的默认编码是 GBK，会把 Node 的输出解坏。"""
+        try:
+            return subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", timeout=120)
+        except (OSError, subprocess.SubprocessError) as e:
+            print(f"[WARN] 没能运行 {' '.join(cmd[:2])}（{e}）", file=sys.stderr)
+            return None
+
+    def fit_gemini():
+        """Antigravity 每个规则文件只读前 24,000 字节。要不要拆、上限多少由 fit-rule-file.mjs
+        判断（上限只记在它的 agents.json 里，这里不重复写）；它会为还没写入的托管区块留位。"""
+        fit = os.path.normpath(os.path.join(SCRIPT_DIR, "..", "..", "agent-fleet-ops", "scripts", "fit-rule-file.mjs"))
+        node = shutil.which("node")
+        if not (node and os.path.exists(fit)):
+            print(f"[WARN] ~/.gemini/GEMINI.md 超过 Antigravity 读取上限的部分它读不到。自动拆分需要 node 与 "
+                  f"agent-fleet-ops skill（{fit}）；手动处理：node \"{fit}\" --agent antigravity --apply", file=sys.stderr)
+            return
+        out = run_tool([node, fit, "--agent", "antigravity", "--home", HOME, "--apply"])
+        if out is None:
+            return
+        if out.returncode != 0:
+            print(f"[WARN] ~/.gemini/GEMINI.md 超限但没能自动拆分（退出码 {out.returncode}）："
+                  f"{(out.stdout or out.stderr).strip()}", file=sys.stderr)
+        elif "不需要拆分" in out.stdout:
+            print("[OK] ~/.gemini/GEMINI.md 在 Antigravity 的读取上限之内")
+        else:
+            print("[拆分] ~/.gemini/GEMINI.md 超过 Antigravity 的读取上限，放不下的章节已挪到旁路插件文件：")
+            print(out.stdout.strip())
+
+    def restore_shipgate_block():
+        """整份覆写把 `shipgate install` 写入的托管区块移走了：用 ShipGate 自己的命令写回，
+        它只动托管区块，不碰刚渲染出来的正文。只写给「这次被覆写、且原本带区块」的镜像对应的
+        harness——不带 --harness 的 `shipgate inject` 会给本机每一个探测到的 agent 都补上区块，
+        用户明确 revoke 掉的也会被加回来。"""
+        harnesses = list(dict.fromkeys(
+            h for rel, ids in MIRROR_HARNESSES.items() if file_key(rel) in HAD_SHIPGATE for h in ids))
+        if not harnesses:
+            return
+        exe = shutil.which("shipgate")
+        command = ["inject", "--harness", ",".join(harnesses)]
+        if not exe:
+            print(f"[WARN] 规则主文档里原有的 ShipGate 托管区块已随覆写移走，且找不到 shipgate 命令；手动恢复：shipgate {' '.join(command)}",
+                  file=sys.stderr)
+            return
+        out = run_tool([exe] + command)
+        if out is None:
+            return
+        if out.returncode != 0:
+            print(f"[WARN] ShipGate 托管区块没有写回（退出码 {out.returncode}）；手动恢复：shipgate {' '.join(command)}\n"
+                  f"{(out.stderr or out.stdout).strip()}", file=sys.stderr)
+        else:
+            print(f"[恢复] 规则主文档里原有的 ShipGate 托管区块已写回（shipgate {' '.join(command)}）")
+
+    fit_gemini()
+    restore_shipgate_block()
 else:
     print("[跳过] 项目级不部署 pi 强化层（APPEND_SYSTEM / graph-first-gate）")
 

@@ -79,17 +79,20 @@ which cbh && cbh --help                # cbh 无 --version，只能看子命令
 
 ## ship 闸细节
 
-校验每个受管 harness：
+校验每个受管 harness。「受管」= manifest 里记了任一类已装产物（skill、命令、子代理至少一项，或注入区块）；只注入区块的 `qwen` 也在内，只登记、还没装东西的不在内：
 
 1. manifest 里记录的 skill 文件都在，且与源逐文件一致（判据同 `installSkills`：目的自加文件不算漂移）；
 2. 注入文件里有 `<!-- shipgate:begin vN -->` 区块，**且版本等于当前模板的版本**（旧版残留区块算漂移）；
-3. 带 gate 的 harness 有 `policy.js` 等硬门控产物。
+3. 带 gate 的 harness 有 `policy.js` 等硬门控产物；
+4. 声明了读取上限的 harness，托管区块整体落在上限之内。几个 agent 读规则文件读到固定字节数就停（Antigravity 24,000、dsh 65,536、ZCode 102,400；见 `docs/HARNESS.md`「规则文件读取上限」），区块排在上限之外就是「装了、校验通过、agent 从没读到」。
+
+**只有 error 级 finding 算失败。** warn 级是「确有其事，但不是 ShipGate 自己的产物」：规则文件超限而托管区块完好（`RULE_FILE_OVER_LIMIT`，丢的是用户自己写在后面的规则），闸照常通过，只列出数字和处置命令——安装器不搬用户的规则正文。
 
 谁能让它失败：
 
 | 命令 | 行为 |
 |---|---|
-| `shipgate doctor` | 跑一遍一致性检查；有 finding 时退出码 1（体检必须能红） |
+| `shipgate doctor` | 跑一遍一致性检查；有 error 级 finding 时退出码 1（体检必须能红）；只有提醒时退出码 0 |
 | `shipgate status --strict` | 同样的检查；不一致时退出码 1，适合 CI |
 | `shipgate status` | 默认只是状态表，不校验、不改退出码 |
 

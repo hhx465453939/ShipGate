@@ -1,0 +1,6 @@
+{
+  "~/.claude/CLAUDE.md": ["claude"],
+  "~/.codex/AGENTS.md": ["codex"],
+  "~/.gemini/GEMINI.md": ["gemini", "antigravity"],
+  "~/.pi/agent/APPEND_SYSTEM.md": ["pi"]
+}

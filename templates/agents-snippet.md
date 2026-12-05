@@ -1,7 +1,7 @@
 <!-- shipgate:begin v4 -->
 ## ShipGate 闸链（`shipgate install` 维护的托管区块，勿手改区块内内容）
 
-本机部署了 ShipGate {{VERSION}}：31 个开发 skill + 4 道闸 + 按 harness 分级的门控。
+本机部署了 ShipGate {{VERSION}}：32 个开发 skill + 4 道闸 + 按 harness 分级的门控。
 
 ### 一件事先记住：先立契约，再写代码
 
@@ -32,6 +32,7 @@
 | 审查 | `code-review` / `security-audit` / `ux-experience-audit` |
 | 迭代与收尾 | `iteration-manager` / `nodejs-npm-auto-release` |
 | 宿主环境初始化 | `dev-host-init` |
+| 本机有哪些 agent、给所有 agent 装 skill、装了但不生效 | `agent-fleet-ops` |
 | 复盘找可复用流程 | `discover-skill-opportunities` |
 
 ### 长任务 / 彻夜：进程外续航（`shipgate loop`）
@@ -45,7 +46,7 @@
 ### 门控分级（重要，别误判）
 
 - **硬拦截**（进程级）：`pi`、`dsh` 等自由度高的 harness —— 装了 `enforce-rules` 扩展，并可通过 `shipgate install --hooks` 带上 `aislop` per-edit 钩子。
-- **软约束**（高智能体，不建硬门控）：`claude`、`codex`、`antigravity`（`~/.gemini/config/` + `~/.gemini/GEMINI.md`）、`zcode`（`~/.zcode/`）、`gemini`、`cursor`、`kimi` —— 靠 skills + 注入文档 + 四道闸验收。
+- **软约束**（高智能体，不建硬门控）：`claude`、`codex`、`gemini`、`cursor`、`kimi`、`antigravity`（`~/.gemini/config/` + `~/.gemini/GEMINI.md`）、`zcode`（`~/.zcode/`）、`kiro`、`trae`、`qoder`、`cline`、`codebuddy`、`qwen`、`workbuddy` —— 靠 skills + 注入文档 + 四道闸验收。
 
 ### 硬门控策略（仅 pi / dsh 生效）
 

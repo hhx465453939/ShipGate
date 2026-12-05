@@ -21,23 +21,25 @@ bin/shipgate.mjs ─► src/cli.mjs（解析 argv、加载配置、分发）
 
 - `code` 就是路由结论：`0` 通过 / `1` 拦下 / `2` 用法错 / `3` 环境缺。
 - 闸不写文件、不装东西。`quality` / `security` 只做**委派**（调 aislop / 检查 cbh），不重写引擎逻辑。
-- `spec` 与 `ship` 是内置判据（契约完整性、manifest 一致性）。
+- `spec` 与 `ship` 是内置判据（契约完整性、manifest 一致性）。`ship` 只有 error 级 finding 才拦：托管区块落在 agent 的规则文件读取上限之外（装了但 agent 读不到）算 error；文件超限而区块完好只是 warn，附上拆分命令，不改退出码。
 
 ## 2. 适配层（`src/harness/`）
 
 一份 `harness profile`：
 
 ```js
-{ id, label, detect, skills, inject, gate }
+{ id, label, detect, skills, commands, agents, inject, ruleLimitBytes, legacy, gate }
 ```
 
-`gate` 只有自由度高的 harness 才需要（pi / dsh），指向 `assets/gates/` 里那份 vendored 硬门控产物（classifier / policy 引擎 / pi 与 dsh 两套适配 / profiles）。Claude Code / Codex / Gemini / Cursor / Kimi / Antigravity 不带 `gate`，靠 skills + 注入文档约束——文档里明确写"软约束"，不假装有硬门控。
+`gate` 只有自由度高的 harness 才需要（pi / dsh），指向 `assets/gates/` 里那份 vendored 硬门控产物（classifier / policy 引擎 / pi 与 dsh 两套适配 / profiles）。其余 14 个（Claude Code / Codex / Gemini / Cursor / Kimi / Antigravity / ZCode / Kiro / Trae / Qoder / Cline / CodeBuddy / Qwen / WorkBuddy）不带 `gate`，靠 skill 与注入区块约束（Qwen 只有区块、WorkBuddy 只有 skill）——文档里明确写"软约束"，不假装有硬门控。
 
-技能落点：pi 与 dsh 共用 `~/.agents/skills`（dsh 的原生用户技能根；`~/.dsh/skills` 不是，写那里会变成 dsh 读不到的死代码），Antigravity 用 `~/.gemini/config/skills`，其余见 `docs/HARNESS.md` 的矩阵。
+`ruleLimitBytes` 是该 agent 读单个规则文件的字节上限（只有查到程序级证据的才写）；`legacy` 是旧版本写过、agent 现在不读的落点，只有带 `--prune` 的 install 会逐条停用它，且只停用 manifest 记过、哈希一致的条目。
+
+技能落点：pi、dsh、qoder、cline 共用 `~/.agents/skills`（dsh 的原生用户技能根；`~/.dsh/skills` 不是，写那里会变成 dsh 读不到的死代码），Antigravity 用 `~/.gemini/config/skills`，其余见 `docs/HARNESS.md` 的矩阵。
 
 ## 3.5 技能包
 
-`skills/` 是随包分发的 27 个开发 skill（22 个全周期 + 5 个闸用法），`commands/` 22 个 slash command，`agents/` 2 个 subagent。安装时按 harness 能力落到对应目录（见 `docs/HARNESS.md`），清单从磁盘扫描而来，新增 skill 不需要改代码。
+`skills/` 是随包分发的 32 个开发 skill（27 个全周期与运维 + 5 个闸用法），`commands/` 24 个 slash command，`agents/` 2 个 subagent。安装时按 harness 能力落到对应目录（见 `docs/HARNESS.md`），清单从磁盘扫描而来，新增 skill 不需要改代码。
 
 自定义 harness 从 `~/.config/shipgate/config.json` 的 `custom` 读取，不改代码就能接新 agent。
 

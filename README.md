@@ -9,7 +9,7 @@
 <br />
 <br />
 
-**One zero-dependency CLI to deploy 31 engineering skills, 4 deterministic gates, process-level hard gates, resilient engine management, and an out-of-process overnight loop runner across every coding agent you use.**
+**One zero-dependency CLI to deploy 32 engineering skills, 4 deterministic gates, process-level hard gates, resilient engine management, and an out-of-process overnight loop runner across every coding agent you use.**
 
 <p>
   <strong>English</strong> &nbsp;·&nbsp; <a href="./README.zh-CN.md">简体中文</a>
@@ -20,7 +20,7 @@
   <a href="https://github.com/hhx465453939/ShipGate/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/hhx465453939/ShipGate/ci.yml?style=flat-square&labelColor=111315&color=111315&label=ci" alt="CI status" /></a>
   <img src="https://img.shields.io/badge/node-%3E%3D20-111315?style=flat-square&labelColor=111315" alt="Node >= 20" />
   <img src="https://img.shields.io/badge/runtime%20deps-0-111315?style=flat-square&labelColor=111315" alt="Zero Dependencies" />
-  <img src="https://img.shields.io/badge/harnesses-9%20built--in-111315?style=flat-square&labelColor=111315" alt="9 Harnesses" />
+  <img src="https://img.shields.io/badge/harnesses-16%20built--in-111315?style=flat-square&labelColor=111315" alt="16 Harnesses" />
   <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-111315?style=flat-square&labelColor=111315" alt="MIT License" /></a>
 </p>
 
@@ -28,9 +28,9 @@
   <a href="#agent-first-deployment">Quick Start</a> &nbsp;/&nbsp;
   <a href="#the-four-gates">Four Gates</a> &nbsp;/&nbsp;
   <a href="#dual-mode-security--resilient-engine-management">Security &amp; cbh</a> &nbsp;/&nbsp;
-  <a href="#harness-matrix--gate-tiering">9 Harnesses</a> &nbsp;/&nbsp;
+  <a href="#harness-matrix--gate-tiering">16 Harnesses</a> &nbsp;/&nbsp;
   <a href="#out-of-process-overnight-loop--context-memory">Loop Engine</a> &nbsp;/&nbsp;
-  <a href="#31-full-lifecycle-engineering-skills">31 Skills</a>
+  <a href="#32-full-lifecycle-engineering-skills">32 Skills</a>
 </p>
 
 </div>
@@ -45,10 +45,10 @@ ShipGate consolidates the entire delivery pipeline into **one deterministic, zer
 
 ```text
   01 / SPEC           02 / QUALITY           03 / SECURITY            04 / SHIP
-  ┌───────────────┐   ┌──────────────────┐   ┌────────────────────┐   ┌──────────────────┐
-  │ CHG Contract  │──▶│ Anti-Slop Score  │──▶│ Local SAST / Keys  │──▶│ Manifest & Drift │
-  │ PRD+SPEC+TR   │   │ aislop (--staged)│   │ + Pentest (--scope)│   │ 9 Harnesses Sync │
-  └───────────────┘   └──────────────────┘   └────────────────────┘   └──────────────────┘
+  ┌───────────────┐   ┌──────────────────┐   ┌────────────────────┐   ┌───────────────────┐
+  │ CHG Contract  │──▶│ Anti-Slop Score  │──▶│ Local SAST / Keys  │──▶│ Manifest & Drift  │
+  │ PRD+SPEC+TR   │   │ aislop (--staged)│   │ + Pentest (--scope)│   │ 16 Harnesses Sync │
+  └───────────────┘   └──────────────────┘   └────────────────────┘   └───────────────────┘
     before edit         per edit / pre-PR      pre-PR / authorized      install / upgrade
 ```
 
@@ -93,7 +93,7 @@ shipgate doctor                             # verify skills, blocks, hard gates,
 | **`quality`** | After edits / before commit | `shipgate quality [--changes\|--staged]` | [`aislop`](https://github.com/scanaislop/aislop) | Score `< min` (default `80`), any `error` finding, or unrunnable engine (`scoreable=false` → exit `3`) |
 | **`security` (Local)** | Before commit / PR / loop DoD | `shipgate security [--changes\|--staged]` | Built-in + `aislop` `security/*` | Plaintext private keys, leaked API tokens, credential URLs, injection/XSS/eval errors (**zero outbound packets**) |
 | **`security` (Pentest)** | Authorized external testing only | `shipgate security --scope <scope.md>` | [`Claude-BugHunter`](https://github.com/elementalsouls/Claude-BugHunter) (`cbh`) | Missing or invalid `--scope` → exit `2`; missing `cbh` → exit `3`. **Never runs automatically** |
-| **`ship`** | After install / upgrade / harness change | `shipgate doctor` / `shipgate status --strict` | Built-in | Skill drift, stale inject block version, or incomplete gate bundle |
+| **`ship`** | After install / upgrade / harness change | `shipgate doctor` / `shipgate status --strict` | Built-in | Skill drift, stale inject block, incomplete gate bundle, or a managed block sitting past an agent's rule-file read limit (installed but never read) → exit `1`; an over-limit file with an intact block only warns |
 
 ### Fast Incremental Quality Checks
 
@@ -163,7 +163,16 @@ ShipGate matches constraint strength to each agent's real capability surface —
 | **Gemini CLI** | `~/.gemini` *(not Antigravity-only)* | `~/.gemini/skills` | — | — | `~/.gemini/GEMINI.md` | Soft (skills + block) | `aislop hook --gemini` |
 | **Cursor** | `~/.cursor` | `~/.cursor/skills` | — | — | `~/.cursor/rules/shipgate.mdc` | Soft (skills + block) | `aislop hook --cursor` |
 | **Kimi Code** | `~/.kimi-code` | `~/.kimi-code/skills` | — | — | `~/.kimi-code/AGENTS.md` | Soft (skills + block) | — |
+| **Kiro** | `~/.kiro` | `~/.kiro/skills` | — | — | `~/.kiro/steering/shipgate.md` | Soft (skills + block) | — |
+| **Trae** | `~/.trae` | `~/.trae/skills` | — | — | `~/.trae/user_rules.md` | Soft (skills + block) | — |
+| **Qoder CLI** | `~/.qoder` | `~/.agents/skills` | — | — | `~/.qoder/AGENTS.md` | Soft (skills + block) | — |
+| **Cline** | `~/.cline` | `~/.agents/skills` | — | — | `~/.cline/rules/shipgate.md` | Soft (skills + block) | — |
+| **CodeBuddy** | `~/.codebuddy` | `~/.codebuddy/skills` | — | — | `~/.codebuddy/rules/shipgate.mdc` | Soft (skills + block) | — |
+| **Qwen Code** | `~/.qwen` | — *(no skills mechanism)* | — | — | `~/.qwen/QWEN.md` | Soft (block only) | — |
+| **WorkBuddy** | `~/.workbuddy` | `~/.workbuddy/skills` | — | — | — | Soft (skills only) | — |
 | **Custom** | `~/.config/shipgate/config.json` | Configurable | Configurable | Configurable | Configurable | Optional hard gate | — |
+
+A built-in row only lists paths backed by program-level evidence from the agent's own package (the versioned evidence lives in the `agent-fleet-ops` skill's agent cards); until every path has it, the agent stays out of the table. `qoder` and `cline` share `~/.agents/skills` with pi / dsh; Qwen Code has no skills mechanism, so it only gets the block; WorkBuddy has no safe rule file, so it only gets skills.
 
 ### Hard Gate Policy (`pi` / `dsh`)
 
@@ -195,10 +204,10 @@ shipgate stats                             # token & injection-byte p50-p95 repo
 
 ---
 
-## 31 Full-Lifecycle Engineering Skills
+## 32 Full-Lifecycle Engineering Skills
 
 <details>
-<summary><strong>Expand all 31 bundled skills by lifecycle stage</strong></summary>
+<summary><strong>Expand all 32 bundled skills by lifecycle stage</strong></summary>
 
 | Stage | Skills |
 |---|---|
@@ -207,7 +216,7 @@ shipgate stats                             # token & injection-byte p50-p95 repo
 | **Debugging** | `code-debugger` · `debug-ui` · `dev-env-scan` |
 | **Quality & Security** | `code-review` · `security-audit` · `ux-experience-audit` · `shipgate-quality` · `shipgate-security` |
 | **Overnight & Memory** | `loop-runner` · `shipgate-context-compact` · `subagent-contract` · `overnight-playbook` |
-| **Release & Ops** | `iteration-manager` · `nodejs-npm-auto-release` · `gh-actions-architect` · `fork-sync` · `dev-host-init` · `discover-skill-opportunities` · `shipgate` · `shipgate-install` |
+| **Release & Ops** | `iteration-manager` · `nodejs-npm-auto-release` · `gh-actions-architect` · `fork-sync` · `dev-host-init` · `agent-fleet-ops` · `discover-skill-opportunities` · `shipgate` · `shipgate-install` |
 
 </details>
 
@@ -221,7 +230,7 @@ shipgate stats                             # token & injection-byte p50-p95 repo
 
 ```bash
 npm test                                   # full node:test suite
-npm run skillpack:check                    # verify all 31 skills + 24 commands frontmatter
+npm run skillpack:check                    # verify all 32 skills + 24 commands frontmatter
 npm run sensitive:check                    # public-repo zero-leak check
 node bin/shipgate.mjs spec check           # verify CHG contract integrity
 node bin/shipgate.mjs quality --changes    # run aislop quality gate

@@ -1,0 +1,219 @@
+{
+  "schema": 1,
+  "notes": [
+    "这是脚本与一致性测试的唯一数据源；每个路径的证据等级、版本与取证日期见 ../references/agent-cards.md。",
+    "路径一律写 ~ 相对形式；不写用户名、主目录别名、内网地址。",
+    "rules.file 是主规则文件（接入 ShipGate 的 agent 必须与内置表的注入文件相同）；rules.also 是它同样会整份读的其他规则文件；rules.dirs 是它会递归读的规则目录。",
+    "rules.limitBytes / limitChars 只在有程序级证据的单文件硬上限时填写：超过它 agent 就读不到（或不加载）后面的内容。两者对 file 与 also 里的每个文件分别生效；按多个文件合计的上限（如 dsh 的整条指令链）这里只能做单文件的必要条件判断，完整规则见卡片。",
+    "skills 列的是它读取用户级 skill 的目录，按读取顺序；没有 skills 机制的 agent 写空数组并用 noSkills 说明；没有合适规则文件的写空对象并用 noRules 说明。",
+    "带 shipgate id 的条目必须与 ShipGate 的内置 harness 表一致（test/fleet-ops.test.mjs 钉死）。"
+  ],
+  "agents": [
+    {
+      "id": "claude",
+      "label": "Claude Code",
+      "kind": "cli",
+      "shipgate": "claude",
+      "detect": ["~/.claude"],
+      "rules": { "file": "~/.claude/CLAUDE.md" },
+      "skills": ["~/.claude/skills"]
+    },
+    {
+      "id": "codex",
+      "label": "Codex CLI",
+      "kind": "cli",
+      "shipgate": "codex",
+      "detect": ["~/.codex"],
+      "rules": { "file": "~/.codex/AGENTS.md" },
+      "skills": ["~/.codex/skills", "~/.agents/skills"]
+    },
+    {
+      "id": "gemini",
+      "label": "Gemini CLI",
+      "kind": "cli",
+      "shipgate": "gemini",
+      "detect": ["~/.gemini"],
+      "unless": ["~/.gemini/antigravity"],
+      "also": ["~/.gemini/skills"],
+      "rules": { "file": "~/.gemini/GEMINI.md" },
+      "skills": ["~/.gemini/skills"]
+    },
+    {
+      "id": "pi",
+      "label": "pi",
+      "kind": "cli",
+      "shipgate": "pi",
+      "detect": ["~/.pi"],
+      "rules": { "file": "~/.pi/agent/APPEND_SYSTEM.md" },
+      "skills": ["~/.agents/skills", "~/.pi/agent/skills"]
+    },
+    {
+      "id": "dsh",
+      "label": "dsh",
+      "kind": "desktop",
+      "shipgate": "dsh",
+      "detect": ["~/.dsh"],
+      "rules": { "file": "~/.dsh/AGENTS.md", "also": ["~/.agents/AGENTS.md"], "limitBytes": 65536 },
+      "skills": ["~/.agents/skills"]
+    },
+    {
+      "id": "kimi",
+      "label": "Kimi Code",
+      "kind": "cli",
+      "shipgate": "kimi",
+      "detect": ["~/.kimi-code"],
+      "rules": { "file": "~/.kimi-code/AGENTS.md", "also": ["~/.agents/AGENTS.md"] },
+      "skills": ["~/.kimi-code/skills", "~/.agents/skills"]
+    },
+    {
+      "id": "cursor",
+      "label": "Cursor",
+      "kind": "ide",
+      "shipgate": "cursor",
+      "detect": ["~/.cursor"],
+      "rules": { "file": "~/.cursor/rules/shipgate.mdc" },
+      "skills": ["~/.cursor/skills"]
+    },
+    {
+      "id": "antigravity",
+      "label": "Antigravity",
+      "kind": "ide",
+      "shipgate": "antigravity",
+      "detect": ["~/.gemini/antigravity"],
+      "rules": { "file": "~/.gemini/GEMINI.md", "limitBytes": 24000 },
+      "skills": ["~/.gemini/config/skills"],
+      "legacy": [
+        "~/.gemini/antigravity/global_skills",
+        "~/.gemini/antigravity/global_workflows"
+      ],
+      "fit": {
+        "side": {
+          "dir": "~/.gemini/config/plugins/user-rules-ext",
+          "file": "rules/ext.md",
+          "name": "user-rules-ext"
+        },
+        "frontmatter": "trigger: always_on"
+      }
+    },
+    {
+      "id": "zcode",
+      "label": "ZCode",
+      "kind": "desktop",
+      "shipgate": "zcode",
+      "detect": ["~/.zcode"],
+      "rules": { "file": "~/.zcode/AGENTS.md", "limitBytes": 102400 },
+      "skills": ["~/.zcode/skills", "~/.agents/skills"]
+    },
+    {
+      "id": "qwen-code",
+      "label": "Qwen Code",
+      "kind": "cli",
+      "shipgate": "qwen",
+      "detect": ["~/.qwen"],
+      "rules": { "file": "~/.qwen/QWEN.md" },
+      "skills": [],
+      "noSkills": "没有 skills 机制，程序包里没有任何读取 SKILL.md 的逻辑"
+    },
+    {
+      "id": "opencode",
+      "label": "OpenCode",
+      "kind": "cli",
+      "shipgate": null,
+      "detect": ["~/.config/opencode"],
+      "rules": { "file": "~/.config/opencode/AGENTS.md", "also": ["~/.claude/CLAUDE.md"] },
+      "skills": ["~/.config/opencode/skills", "~/.claude/skills", "~/.agents/skills"]
+    },
+    {
+      "id": "kiro",
+      "label": "Kiro",
+      "kind": "ide",
+      "shipgate": "kiro",
+      "detect": ["~/.kiro"],
+      "rules": { "file": "~/.kiro/steering/shipgate.md", "dirs": ["~/.kiro/steering"] },
+      "skills": ["~/.kiro/skills"]
+    },
+    {
+      "id": "trae",
+      "label": "Trae",
+      "kind": "ide",
+      "shipgate": "trae",
+      "detect": ["~/.trae"],
+      "rules": { "file": "~/.trae/user_rules.md" },
+      "skills": ["~/.trae/skills"]
+    },
+    {
+      "id": "grok-cli",
+      "label": "Grok CLI",
+      "kind": "cli",
+      "shipgate": null,
+      "detect": ["~/.grok"],
+      "rules": { "file": "~/.grok/AGENTS.md", "also": ["~/.claude/CLAUDE.md"] },
+      "skills": ["~/.grok/skills", "~/.claude/skills"]
+    },
+    {
+      "id": "qoder-cli",
+      "label": "Qoder CLI",
+      "kind": "cli",
+      "shipgate": "qoder",
+      "detect": ["~/.qoder"],
+      "rules": { "file": "~/.qoder/AGENTS.md" },
+      "skills": ["~/.qoder/skills", "~/.agents/skills"]
+    },
+    {
+      "id": "codebuddy",
+      "label": "CodeBuddy",
+      "kind": "ide",
+      "shipgate": "codebuddy",
+      "detect": ["~/.codebuddy"],
+      "rules": {
+        "file": "~/.codebuddy/rules/shipgate.mdc",
+        "dirs": ["~/.codebuddy/rules"],
+        "also": ["~/.codebuddy/CODEBUDDY.md"],
+        "limitChars": 40000
+      },
+      "skills": ["~/.codebuddy/skills", "~/.claude/skills", "~/.agents/skills"]
+    },
+    {
+      "id": "workbuddy",
+      "label": "WorkBuddy",
+      "kind": "desktop",
+      "shipgate": "workbuddy",
+      "detect": ["~/.workbuddy"],
+      "rules": {},
+      "noRules": "人设文件由应用自己改写，MEMORY.md 只有 4,000 字符且是用户自己的笔记",
+      "skills": ["~/.workbuddy/skills"]
+    },
+    {
+      "id": "copilot",
+      "label": "GitHub Copilot（VS Code）",
+      "kind": "vscode-extension",
+      "shipgate": null,
+      "detect": ["~/.copilot"],
+      "rules": { "file": "~/.copilot/copilot-instructions.md", "also": ["~/.claude/CLAUDE.md"] },
+      "skills": ["~/.copilot/skills", "~/.claude/skills", "~/.agents/skills"]
+    },
+    {
+      "id": "cline",
+      "label": "Cline（VS Code）",
+      "kind": "vscode-extension",
+      "shipgate": "cline",
+      "detect": ["~/.cline"],
+      "rules": { "file": "~/.cline/rules/shipgate.md", "dirs": ["~/.cline/rules"], "also": ["~/.agents/AGENTS.md"] },
+      "skills": ["~/.cline/skills", "~/.agents/skills"]
+    },
+    {
+      "id": "roo-code",
+      "label": "Roo Code（VS Code）",
+      "kind": "vscode-extension",
+      "shipgate": null,
+      "detect": [
+        "~/.roo",
+        "~/AppData/Roaming/Code/User/globalStorage/rooveterinaryinc.roo-cline",
+        "~/.config/Code/User/globalStorage/rooveterinaryinc.roo-cline",
+        "~/Library/Application Support/Code/User/globalStorage/rooveterinaryinc.roo-cline"
+      ],
+      "rules": { "dirs": ["~/.roo/rules"] },
+      "skills": ["~/.roo/skills", "~/.agents/skills"]
+    }
+  ]
+}

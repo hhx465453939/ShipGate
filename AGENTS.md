@@ -6,7 +6,9 @@
 
 ShipGate = 代码出厂前的闸链。四道闸：`spec`（契约）、`quality`（AI slop）、`security`（授权范围内的安全审计）、`ship`（把 skills/注入/硬门控装到各个 harness）。
 
-目录地图：`bin/` CLI 入口 · `src/gates/` 闸判据 · `src/loop/` 进程外续航与记忆层 · `src/harness/` 适配 · `src/inject/` 托管区块 · `src/lib/` 零依赖工具 · `skills/` 随包分发的 31 个 skill · `commands/` 24 个 slash command · `agents/` 2 个 subagent · `assets/gates/` vendored 硬门控 · `scripts/migrate-skillpack.mjs` 技能包迁移 · `docs/` · `test/`。
+目录地图：`bin/` CLI 入口 · `src/gates/` 闸判据 · `src/loop/` 进程外续航与记忆层 · `src/harness/` 适配 · `src/inject/` 托管区块 · `src/lib/` 零依赖工具 · `skills/` 随包分发的 32 个 skill · `commands/` 24 个 slash command · `agents/` 2 个 subagent · `assets/gates/` vendored 硬门控 · `scripts/migrate-skillpack.mjs` 技能包迁移 · `docs/` · `test/`。
+
+多 agent 装了什么、配置在哪、怎么验证「真读到了」：见 `skills/agent-fleet-ops`（本机档案在它的 `references/host-profile.md`）。
 
 ## 改代码前必须做
 
@@ -27,6 +29,8 @@ ShipGate = 代码出厂前的闸链。四道闸：`spec`（契约）、`quality`
 |---|---|
 | 运行时零依赖（只用 Node 内置模块） | 目标机器 8 GiB 内存常年吃紧，依赖会让 install 变成不确定事件 |
 | 注入只写托管区块，不整体覆写 | 用户的 CLAUDE.md / AGENTS.md 是长期手写资产 |
+| 安装器不搬用户的规则正文 | 规则文件超出 agent 的读取上限时只报数字、给拆分命令（`agent-fleet-ops` 的 `fit-rule-file.mjs`）；挪哪一段是主人的决定 |
+| harness 表里的读取上限（`ruleLimitBytes`）只写有程序级证据的 | 写小了 ship 闸误报，写大了漏报；同一个数在 `skills/agent-fleet-ops/scripts/agents.json` 里还有一份，测试钉死两处相等 |
 | security 闸不得注册为自动钩子 | 主动探测在错误范围上违法 |
 | 不 fork aislop / cbh | 上游迭代快，fork = 永久 merge 负债 |
 | 删除类动作只作用于 manifest 记录且 hash 匹配的路径 | `--prune` 不能变成误删工具 |

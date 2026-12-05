@@ -26,15 +26,15 @@ function tmpdir() {
   return scratch('shipgate-skills-');
 }
 
-test('技能包至少 27 个，且每个都有 SKILL.md', () => {
+test('技能包至少 28 个，且每个都有 SKILL.md', () => {
   const names = listSkillNames();
-  assert.ok(names.length >= 27, `只有 ${names.length} 个`);
+  assert.ok(names.length >= 28, `只有 ${names.length} 个`);
   for (const name of names) {
     assert.ok(fs.existsSync(path.join(skillsSource(), name, 'SKILL.md')), `${name} 缺 SKILL.md`);
   }
 });
 
-test('26 个 full-dev skill 与 5 个闸 skill 都在', () => {
+test('27 个 full-dev skill 与 5 个闸 skill 都在', () => {
   const names = new Set(listSkillNames());
   const required = [
     'ai-spec',
@@ -48,6 +48,7 @@ test('26 个 full-dev skill 与 5 个闸 skill 都在', () => {
     'iteration-manager',
     'project-health-audit',
     'dev-host-init',
+    'agent-fleet-ops',
     'security-audit',
     'ux-experience-audit',
     'api-first-modular',
