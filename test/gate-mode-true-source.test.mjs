@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -10,12 +9,13 @@ import { formatDurationMs, parseDurationMs } from '../src/lib/duration.mjs';
 import { loadPolicy, policyModeView, setMode } from '../src/lib/gate.mjs';
 import { newSessionState, shouldBlock } from '../assets/gates/policy.js';
 import { parseGateDurationMs } from '../assets/gates/pi/index.js';
+import { scratch } from './tmpdir.mjs';
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const BIN = path.join(ROOT, 'bin', 'shipgate.mjs');
 const MIN = 60 * 1000;
 
-const tmpDir = () => fs.mkdtempSync(path.join(os.tmpdir(), 'shipgate-mode-'));
+const tmpDir = () => scratch('shipgate-mode-');
 const withDir = (fn) => {
   const dir = tmpDir();
   try {

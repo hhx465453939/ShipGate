@@ -38,6 +38,7 @@ ShipGate = 代码出厂前的闸链。四道闸：`spec`（契约）、`quality`
 | Loop 运行态只写 repo 内 `shipgate/`（`/shipgate/` 已 gitignore） | 全局目录堆 session 文件夹不可复现、不可删 |
 | 每轮注入 ≤4KB（STATE ≤2KB + FACTS 切片 + 指令） | 超了就是设计错，回去砍，不许调大上限 |
 | `shipgate loop` 与 pi 的 `/goal`、`/auto` 二选一 | 两套续跑同开会叠加，行为不可预测 |
+| 测试的临时目录一律经 `test/tmpdir.mjs` 的 `scratch()` 创建 | 直接在系统临时目录里建目录没人清理：每跑一次全量测试留下 64 个，新旧残留混在一起分不清哪次的。`test/tmpdir.test.mjs` 会拦住绕过助手的写法 |
 
 ## 代码风格
 

@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
+import { scratch as tmp } from './tmpdir.mjs';
 import {
   CBH_REPO_GIT,
   buildGithubCandidates,
@@ -13,10 +13,6 @@ import {
   resolveCbhSource,
   syncCbhSource,
 } from '../src/lib/cbh.mjs';
-
-function tmp(prefix) {
-  return fs.mkdtempSync(path.join(os.tmpdir(), prefix));
-}
 
 function seedCheckout(dir) {
   fs.mkdirSync(path.join(dir, '.git'), { recursive: true });

@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { scan, scanText } from '../src/lib/sensitive.mjs';
+import { scratch } from './tmpdir.mjs';
 
 // 样本全部用片段拼接：本测试文件自身不能触发扫描规则。
 const S = {
@@ -64,7 +64,7 @@ test('扫描器自身源码不触发自身规则', () => {
 });
 
 test('scanWorktree / scanHistory 在临时 git 仓库里都能命中', () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'shipgate-sensitive-'));
+  const dir = scratch('shipgate-sensitive-');
   try {
     const git = (args) => execFileSync('git', args, { cwd: dir, encoding: 'utf8' });
     git(['init', '-q']);

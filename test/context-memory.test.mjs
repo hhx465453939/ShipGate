@@ -1,7 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import {
   LIMITS,
@@ -10,9 +9,10 @@ import {
 import { appendFacts, factsSlice, readFacts, scanFacts } from '../src/loop/facts.mjs';
 import { compactText, writeCompactDirective } from '../src/loop/report.mjs';
 import { summarize, percentiles } from '../src/loop/stats.mjs';
+import { scratch } from './tmpdir.mjs';
 
 function tmpRepo() {
-  const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'shipgate-facts-'));
+  const cwd = scratch('shipgate-facts-');
   fs.writeFileSync(
     path.join(cwd, 'package.json'),
     JSON.stringify({

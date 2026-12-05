@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { runSpecGate, specStatus, hasAcceptanceCriteria } from '../src/gates/spec.mjs';
+import { scratch } from './tmpdir.mjs';
 
 function tmpdir() {
-  return fs.mkdtempSync(path.join(os.tmpdir(), 'shipgate-spec-'));
+  return scratch('shipgate-spec-');
 }
 
 function writeChange(root, id, { prd = true, spec = '# SPEC\n\n验收判据：AC-1 跑通\n', trace = true } = {}) {

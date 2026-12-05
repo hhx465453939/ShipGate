@@ -61,3 +61,9 @@ bin/shipgate.mjs ─► src/cli.mjs（解析 argv、加载配置、分发）
 ## 零依赖
 
 运行时只用 Node 内置模块（`fs` / `path` / `child_process` / `crypto` / `fetch`）。理由：这台机器只有 8 GiB 内存且常年吃紧，任何依赖都会让 `install` 变成不确定事件。
+
+## 测试
+
+- 单测 `node --test test/*.test.mjs`，每个文件在独立子进程里跑。
+- 临时目录只经 `test/tmpdir.mjs` 的 `scratch(prefix)` 创建：每个测试进程一个根目录，进程退出时自动删除。直接在系统临时目录里建目录没人清理——每跑一次全量测试会留下 64 个，新旧残留混在一起。`test/tmpdir.test.mjs` 会拦住绕过助手的写法。
+- 清理失败会让这次运行以非 0 退出并写明原因；删除不跟随目录链接（Windows 的 junction、POSIX 的 symlink）。进程被强杀时根目录会留下，是一个 `sg-test-*` 目录而不是几十个。

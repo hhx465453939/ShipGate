@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { allHarnesses, capabilities, detected, resolveHarness } from '../src/harness/index.mjs';
@@ -12,10 +11,7 @@ import { runShipGate } from '../src/gates/ship.mjs';
 import { runSpecGate } from '../src/gates/spec.mjs';
 import { expectedBlockVersion } from '../src/inject/render.mjs';
 import { install, reportLegacyGates } from '../src/commands/deploy.mjs';
-
-function tmp(prefix) {
-  return fs.mkdtempSync(path.join(os.tmpdir(), prefix));
-}
+import { scratch as tmp } from './tmpdir.mjs';
 
 function builtin(id) {
   return resolveHarness(allHarnesses(DEFAULTS).find((h) => h.id === id));

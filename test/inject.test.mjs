@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { renderBlock, upsertBlock, blockVersion } from '../src/inject/render.mjs';
 import { backupOnce } from '../src/lib/fsx.mjs';
+import { scratch } from './tmpdir.mjs';
 
 function tmpdir() {
-  return fs.mkdtempSync(path.join(os.tmpdir(), 'shipgate-inject-'));
+  return scratch('shipgate-inject-');
 }
 
 const block = renderBlock({ version: '0.1.0', min: 80 });

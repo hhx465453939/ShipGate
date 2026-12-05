@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import {
@@ -11,6 +10,7 @@ import {
 } from '../assets/gates/policy.js';
 import { detectLegacyGates } from '../src/lib/gate.mjs';
 import { reportLegacyGates } from '../src/commands/deploy.mjs';
+import { scratch } from './tmpdir.mjs';
 
 const BASE = {
   config: {
@@ -21,7 +21,7 @@ const BASE = {
   },
 };
 
-const tmpHome = () => fs.mkdtempSync(path.join(os.tmpdir(), 'shipgate-override-'));
+const tmpHome = () => scratch('shipgate-override-');
 
 const withHome = (fn) => {
   const home = tmpHome();

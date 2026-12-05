@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { compareVersions, checkLatest, checkedToday } from '../src/lib/update.mjs';
@@ -8,6 +7,7 @@ import { DEFAULTS, mergeConfig, loadConfig } from '../src/lib/cfg.mjs';
 import { run } from '../src/lib/exec.mjs';
 import { runQualityGate } from '../src/gates/quality.mjs';
 import { allHarnesses, resolveHarness, selectHarnesses } from '../src/harness/index.mjs';
+import { scratch } from './tmpdir.mjs';
 
 test('版本比较', () => {
   assert.equal(compareVersions('0.2.0', '0.1.9'), 1);
@@ -47,7 +47,7 @@ test('自定义 harness 可解析且无 detect 时视为存在', () => {
 test('harnesses=auto 只取已探测的 harness（不依赖真实 HOME）', () => {
   // 原先断言 ids.includes('claude')：本机装了 claude 才绿，CI 干净环境必红。
   // auto 的真实语义是「只保留 detect 路径存在的项」，用受控的 custom profile 验证即可。
-  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'shipgate-auto-'));
+  const home = scratch('shipgate-auto-');
   fs.mkdirSync(path.join(home, '.here'), { recursive: true });
   try {
     const cfg = mergeConfig(DEFAULTS, {
@@ -78,7 +78,7 @@ test('checkedToday 返回布尔', () => {
 
 test('earliestBackup 取最早一份，latestBackup 取最新一份', async () => {
   const { earliestBackup, latestBackup, backupOnce } = await import('../src/lib/fsx.mjs');
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'shipgate-bak-'));
+  const dir = scratch('shipgate-bak-');
   const file = path.join(dir, 'CLAUDE.md');
   fs.writeFileSync(file, 'original');
   const only = backupOnce(file);
@@ -96,7 +96,7 @@ test('earliestBackup 取最早一份，latestBackup 取最新一份', async () =
 test('run() 能启动 .cmd 垫片，且带空格的参数不被拆开', { skip: process.platform !== 'win32' }, () => {
   // 每个 npm 全局命令在 Windows 上都是 .cmd；直接 spawnSync 会 EINVAL，
   // 而 npm 全局安装目录与临时路径都可能含空格，两者都要活下来。
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'shipgate shim '));
+  const dir = scratch('shipgate shim ');
   const shim = path.join(dir, 'echo args.cmd');
   fs.writeFileSync(shim, '@echo off\r\necho %~1\r\necho %~2\r\n');
   const result = run(shim, ['has space', 'plain'], { timeout: 30_000 });
@@ -108,7 +108,7 @@ test('run() 能启动 .cmd 垫片，且带空格的参数不被拆开', { skip: 
 // --- CHG-20261128-gate-bundle-integrity：引擎级错误不得当成代码问题 ---
 
 function stubAislop(payload) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'shipgate-aislop-'));
+  const dir = scratch('shipgate-aislop-');
   const binDir = path.join(dir, 'node_modules', '.bin');
   fs.mkdirSync(binDir, { recursive: true });
   const stub = path.join(binDir, 'aislop');

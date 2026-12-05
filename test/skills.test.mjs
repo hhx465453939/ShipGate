@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
+import { scratch } from './tmpdir.mjs';
 import {
   SKILL_DESCRIPTION_MAX,
   agentsSource,
@@ -22,7 +23,7 @@ import {
 } from '../src/lib/skills.mjs';
 
 function tmpdir() {
-  return fs.mkdtempSync(path.join(os.tmpdir(), 'shipgate-skills-'));
+  return scratch('shipgate-skills-');
 }
 
 test('技能包至少 27 个，且每个都有 SKILL.md', () => {

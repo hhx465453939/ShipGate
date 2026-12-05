@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { mergePolicy } from '../src/lib/gate.mjs';
 import { allHarnesses, capabilities, resolveHarness } from '../src/harness/index.mjs';
 import { askSelection, canPrompt } from '../src/commands/ask.mjs';
 import { DEFAULTS, mergeConfig } from '../src/lib/cfg.mjs';
+import { scratch as tmp } from './tmpdir.mjs';
 
 test('mergePolicy：config 以全局为准，protected 取并集', () => {
   const globalPolicy = { config: { destructive_mode: 'enforce', protected_worktrees: ['/a'] } };
@@ -74,10 +74,6 @@ test('非 TTY 时 askSelection 直接返回全部，不挂起', async () => {
 });
 
 // --- CHG-20261128-gate-bundle-integrity ---
-
-function tmp(prefix) {
-  return fs.mkdtempSync(path.join(os.tmpdir(), prefix));
-}
 
 test('mergePolicy：global 只提供 config，不污染出厂文档', () => {
   const shipped = { name: 'graph-first-gate', version: 7, checks: ['a'], reminder: 'SHIPPED', config: { x: 1 } };

@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { scratch } from './tmpdir.mjs';
 
 // The script resolves its package root from its own location, so a copy of it
 // plus a few files is a throwaway package root to migrate and check.
@@ -16,7 +16,7 @@ function write(file, text) {
 }
 
 function inPackageRoot(run) {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'shipgate-skillpack-'));
+  const root = scratch('shipgate-skillpack-');
   try {
     write(path.join(root, 'scripts', 'migrate-skillpack.mjs'), fs.readFileSync(SCRIPT, 'utf8'));
     write(path.join(root, 'commands', 'prd.md'), '# /prd\n');
@@ -54,7 +54,7 @@ test('--check：agent 的 name 与 description 齐全时通过', () => {
 });
 
 test('--apply：给缺 name 的 agent 补文件名，无 frontmatter 的补 name 与正文首句', () => {
-  const src = fs.mkdtempSync(path.join(os.tmpdir(), 'shipgate-skillpack-src-'));
+  const src = scratch('shipgate-skillpack-src-');
   try {
     write(path.join(src, 'skills', 'demo', 'SKILL.md'), '---\ndescription: 演示\n---\n\n# demo\n');
     write(path.join(src, 'agents', 'helper.md'), '---\ndescription: 帮手\n---\n\n# helper\n');

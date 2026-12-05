@@ -1,14 +1,14 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { runLocalSecurityAudit, runPentestGate, runSecurityGate } from '../src/gates/security.mjs';
+import { scratch } from './tmpdir.mjs';
 
 const P = (...parts) => parts.join('');
 
 function tmpdir() {
-  return fs.mkdtempSync(path.join(os.tmpdir(), 'shipgate-sec-'));
+  return scratch('shipgate-sec-');
 }
 
 test('默认本地静态安全审计：干净目录通过且不发外网包', () => {

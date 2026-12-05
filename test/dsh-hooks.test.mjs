@@ -1,15 +1,11 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import test from 'node:test';
 import { AISLOP_CLI_HOOK_HARNESSES, AISLOP_PROJECT_ONLY_HOOKS, installDshAislopHook } from '../src/commands/deploy.mjs';
 import { runQualityGate } from '../src/gates/quality.mjs';
-
-function tmp(prefix) {
-  return fs.mkdtempSync(path.join(os.tmpdir(), prefix));
-}
+import { scratch as tmp } from './tmpdir.mjs';
 
 test('AISLOP_CLI_HOOK_HARNESSES 包含 pi；antigravity 明确归入项目级不污染全局', () => {
   for (const id of ['claude', 'codex', 'cursor', 'gemini', 'pi']) {

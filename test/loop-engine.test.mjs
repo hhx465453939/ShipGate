@@ -1,7 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import {
   StateTooLargeError,
@@ -20,9 +19,10 @@ import { observe } from '../src/loop/guard.mjs';
 import { buildArgs, driverFor } from '../src/loop/drivers.mjs';
 import { planNext, readTask } from '../src/loop/task.mjs';
 import { EXIT, runLoop } from '../src/loop/runner.mjs';
+import { scratch } from './tmpdir.mjs';
 
 function tmp() {
-  return fs.mkdtempSync(path.join(os.tmpdir(), 'shipgate-loop-'));
+  return scratch('shipgate-loop-');
 }
 
 function fakeDriver(behaviour) {
