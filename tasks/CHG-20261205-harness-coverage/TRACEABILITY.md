@@ -43,6 +43,8 @@ approved_at: 2026-12-05
 
 补一项实测（不在 AC 里，但和「装了等于读到了」直接相关）：本机 14 份带托管区块的规则文件逐份比对，每份都等于当前模板渲染后的结果（模板里的 `{{VERSION}}`、`{{MIN}}` 两个占位符已填），每份都归一个内置 harness 管，没有落在别的文件里的孤儿区块。
 
+推送后（提交 `c1b9d84`，19:40–19:46）：`ci` 运行 47515635294 四个作业全部成功（`verify` Node 20 / 22 / 24 + `quality` 90 分）。AC-7 里「Linux CI 上会跑」的那 4 条在 CI 上全部真跑并通过：Linux 上 178 个用例 177 通过、0 失败、1 跳过（跳过的是只在 Windows 上跑的 `.cmd` 垫片用例）。标签 `v0.5.0` 触发 `release` 运行 47515834158（`verify` → `publish`）成功，npm `latest` = 0.5.0；已发布的包内 167 个文件与提交逐字节相同。
+
 ## 3. 影响面与回归关注
 
 | 面 | 说明 |
@@ -59,6 +61,6 @@ approved_at: 2026-12-05
 | 改动文件 | 代码：`src/harness/index.mjs`、`src/lib/state.mjs`、`src/commands/deploy.mjs`。测试：`test/harness-coverage.test.mjs`（新增）、`test/fleet-ops-fit.test.mjs`（新增，预留值那条）。分发面：`templates/agents-snippet.md`、`README.md`、`README.zh-CN.md`、`docs/HARNESS.md`、`docs/ARCHITECTURE.md`、`docs/GATES.md`、`skills/shipgate-install/SKILL.md`、`skills/agent-fleet-ops/scripts/agents.json`、`skills/agent-fleet-ops/references/agent-cards.md`、`skills/agent-fleet-ops/references/host-profile.md` |
 | 新增契约 | `tasks/CHG-20261205-harness-coverage/{PRD,SPEC,TRACEABILITY}.md` |
 | 本机部署 | 已执行（2026-12-05 18:39，`shipgate install --yes --hooks --prune`）：15 个 harness 受管、全部 0.5.0，`doctor` 退出码 0 |
-| 发布 | 不在本 CHG 授权内 |
-| 交付状态 | 已实现、已验收（AC-1 ～ AC-12 全部实测通过）、已部署到本机；代码未提交，等确认后 commit / push。待用户确认：7 个 agent 在新会话里是否真读到了 skill 与规则（Trae、CodeBuddy 的读取上限没有程序级证据，只能靠哨兵验证） |
-| 另行记录、不在本 CHG 范围 | ① `shipgate doctor --json` 在 JSON 提前返回处恒为退出码 0，ship 闸没跑到；② 安装器只把 aislop 钩子扩展拷到 `~/.dsh/extensions/`，`cordis.patch.yml` 的挂载要手工做（本机已手工挂上并留了备份）；③ `shipgate install --hooks` 之后仍打印「钩子需显式启用 → shipgate install --hooks」的提示（提示在装钩子之前打印、没看 `--hooks` 开关）；④ Roo Code 的规则文件一项没有 A 级证据，未接入 |
+| 发布 | 已随 0.5.0 发布（标签 `v0.5.0`，`release` 运行 47515834158 成功，npm `latest` = 0.5.0） |
+| 交付状态 | 已实现、已验收（AC-1 ～ AC-12 全部实测通过）、已部署到本机、已提交并推送（`c1b9d84`）、已随 0.5.0 发布。待用户确认：7 个 agent 在新会话里是否真读到了 skill 与规则（Trae、CodeBuddy 的读取上限没有程序级证据，只能靠哨兵验证） |
+| 另行记录、不在本 CHG 范围 | ① `shipgate doctor --json` 在 JSON 提前返回处恒为退出码 0，ship 闸没跑到；② 安装器只把 aislop 钩子扩展拷到 `~/.dsh/extensions/`，`cordis.patch.yml` 的挂载要手工做（本机已手工挂上并留了备份）；③ `shipgate install --hooks` 之后仍打印「钩子需显式启用 → shipgate install --hooks」的提示（提示在装钩子之前打印、没看 `--hooks` 开关）；④ Roo Code 的规则文件一项没有 A 级证据，未接入；⑤ 发布后核对时发现：把 npm 包里的代码解出来对本机跑 `doctor`，会报「skill 与源不一致」而退出码 1——已部署的 65 个 skill 源文件里 50 个只差换行符、0 个内容不同。原因是本机的分发物复制自 `autocrlf=true` 检出的工作区（CRLF），npm 包里是 LF，而体检（`runShipGate`）拿「正在运行的那份代码的 `skills/`」逐字节比对。同一份源自己装、自己查不受影响（本机的 `shipgate doctor` 仍退出码 0），只有「用一份源装、拿另一份源查」才出现，重跑一次 `shipgate install` 即消失；根治要让比对忽略换行符（安装器 `installSkills` 与体检是同一判据，两处一起改），需另立契约 |

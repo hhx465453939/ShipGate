@@ -45,6 +45,11 @@ approved_at: 2026-12-05
 - 闸：`spec check` 24 个契约成立；全量 178 个用例 174 通过、0 失败、4 跳过（原有的平台条件用例），3.3 秒；技能包体检通过；敏感扫描 273 个文件 0 命中；quality 90 分、无 error；security 273 个文件 0 error。
 - 本机最终状态：`~/.gemini/GEMINI.md` 23,024 / 24,000 字节（托管区块之后重渲染为 6,997 字节），区块占第 16,014–23,011 字节、完整落在上限内；`doctor` 与 `status --strict` 都报「15 个 harness 的产物与 manifest 一致」；盘点退出码 0，「规则 17/18，skill 18/18」，`RULE_OVER_LIMIT`、`RULE_BLOCK_TRUNCATED`、`LEGACY_DIR`、`EXT_UNMOUNTED` 命中 0 条，只剩 roo-code 一条 `SHIPGATE_NOT_VISIBLE`（不在本 CHG 范围）。
 
+**推送后复测**（19:40–19:46，GitHub Actions，Linux）：
+
+- 提交 `c1b9d84` 推送后，`ci` 运行 47515635294 四个作业全部成功（`verify` Node 20 / 22 / 24 + `quality` 90 分）。Linux 上 178 个用例 177 通过、0 失败、1 跳过：跳过的是只在 Windows 上跑的 `.cmd` 垫片用例；本机跳过的 4 条（`test/core.test.mjs` 的两条 quality 用例、`test/gate-mode-true-source.test.mjs` 的两条 pi 适配器用例，都是原有用例）在 CI 上全部真跑并通过。也就是说 178 条用例每一条都至少在一个平台上实际执行过。
+- 发布：标签 `v0.5.0` → `release` 运行 47515834158（`verify` → `publish`）成功，npm `latest` = 0.5.0；已发布的包内 167 个文件与提交逐字节相同。
+
 ## 3. 影响面与回归关注
 
 | 面 | 说明 |
@@ -62,5 +67,5 @@ approved_at: 2026-12-05
 | 改动文件 | `src/harness/index.mjs`（`ruleLimitBytes`、`legacy`、`commands`）· `src/gates/ship.mjs`（`ruleFileFindings`，`ok` = 没有 error）· `src/lib/skills.mjs`（`retireLegacyArtifacts`）· `src/commands/deploy.mjs`（install 停用旧落点、doctor「过时落点」小节、status 列出提醒）· `skills/dev-host-init/scripts/render-now.py`（收尾两步）· `skills/dev-host-init/scripts/shipgate-mirrors.json`（新增）· `skills/agent-fleet-ops/{scripts/agents.json,scripts/inventory-issues.mjs,references/agent-cards.md}` · `test/rule-limit.test.mjs`（新增，10 条）· `test/topology.test.mjs` · `test/fleet-ops.test.mjs` · 文档：`docs/{GATES,HARNESS,ARCHITECTURE}.md`、`README.md`、`README.zh-CN.md`、`AGENTS.md`、`skills/shipgate-install/SKILL.md`、`skills/dev-host-init/SKILL.md`、`commands/dev-host-init.md` |
 | 新增契约 | `tasks/CHG-20261205-rule-read-limit/{PRD,SPEC,TRACEABILITY}.md` |
 | 本机部署 | 已执行：首次在 2026-12-05 17:51（`shipgate install --yes --hooks --prune`，旧落点停用、`GEMINI.md` 拆分），最后一次在 18:39（并入后续两个契约的改动后重跑，幂等）；`doctor` 退出码 0 |
-| 发布 | 不在本 CHG 授权内 |
-| 交付状态 | 已实现、已验收（AC-1 ～ AC-12 全部实测通过）、已部署到本机；代码未提交，等确认后 commit / push。待用户确认：Antigravity 新会话里读到了旁路插件文件和完整的托管区块 |
+| 发布 | 已随 0.5.0 发布（标签 `v0.5.0`，`release` 运行 47515834158 成功，npm `latest` = 0.5.0；详见上文「推送后复测」） |
+| 交付状态 | 已实现、已验收（AC-1 ～ AC-12 全部实测通过）、已部署到本机、已提交并推送（`c1b9d84`）、已随 0.5.0 发布。待用户确认：Antigravity 新会话里读到了旁路插件文件和完整的托管区块 |
