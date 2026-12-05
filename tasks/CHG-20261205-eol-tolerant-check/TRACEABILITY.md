@@ -35,7 +35,7 @@ approved_at: 2026-12-05
 | AC-8 | quality 闸、安全闸 | ✅ quality 退出码 0：`score 90 ≥ 80，无 error 级发现`。security 退出码 0：`本地静态安全审计通过（secrets + aislop-security，扫描 274 文件，0 error）` | 2026-12-05 |
 | AC-9 | 文档与 skill 同步 | ✅ `docs/GATES.md` ship 闸细节第 1 条（内容一致、换行符不计）；`docs/HARNESS.md` skills 分发判据后新增一段（`ignoreEol`）；`skills/shipgate-install/SKILL.md` 矩阵后的说明加 1 条、§五 排障表加 1 行；`skills/agent-fleet-ops/references/failure-casebook.md` 新增 FC-18 | 2026-12-05 |
 | AC-10 | 本机部署后 `doctor` / `status --strict` | ✅ `shipgate install --yes --hooks --prune` 退出码 0：14 个有 skill 的 harness 各重装 3 个（`shipgate-install`、`agent-fleet-ops`、`dev-host-init`），其余 29 个摘要一致没动，14 份注入文件 `unchanged`。随后 `shipgate doctor` 退出码 0（`15 个 harness 的产物与 manifest 一致`），`shipgate status --strict` 退出码 0 | 2026-12-05 |
-| AC-11 | 推送后 GitHub Actions `ci`（main） | 未执行（待推送） | — |
+| AC-11 | 推送后 GitHub Actions `ci`（main） | ✅ 修复提交 `88e95a8` 推送后，`ci` 工作流 `completed / success`，四个任务各自 success：`verify (20)`、`verify (22)`、`verify (24)`、`quality`（score 90）——https://github.com/hhx465453939/ShipGate/actions/runs/47520217388 。三个 Node 版本上都是 `tests 182 / pass 181 / fail 0 / skipped 1`（跳过的是只在 Windows 跑的 `.cmd` 垫片用例），4 条新用例全过 | 2026-12-05 |
 
 ## 3. 影响面与回归关注
 
@@ -50,8 +50,8 @@ approved_at: 2026-12-05
 
 | 项 | 值 |
 |---|---|
-| 改动文件 | `src/lib/fsx.mjs`（新增 `sameText`）· `src/lib/skills.mjs`（`sourceTreeDrift` 加 `ignoreEol` 选项，默认不变）· `src/gates/ship.mjs`（`runShipGate` 传 `{ ignoreEol: true }`）· `test/drift-eol.test.mjs`（新增，4 用例）· `docs/GATES.md` · `docs/HARNESS.md` · `skills/shipgate-install/SKILL.md` · `skills/agent-fleet-ops/references/failure-casebook.md` |
+| 改动文件 | `src/lib/fsx.mjs`（新增 `sameText`）· `src/lib/skills.mjs`（`sourceTreeDrift` 加 `ignoreEol` 选项，默认不变）· `src/gates/ship.mjs`（`runShipGate` 传 `{ ignoreEol: true }`）· `test/drift-eol.test.mjs`（新增，4 用例）· `docs/GATES.md` · `docs/HARNESS.md` · `skills/shipgate-install/SKILL.md` · `skills/agent-fleet-ops/references/failure-casebook.md`；升版提交另动 `package.json`（0.5.0 → 0.5.1），并把 FC-18 里的「0.5.0 之后的版本」写成「0.5.1 起」 |
 | 新增契约 | `tasks/CHG-20261205-eol-tolerant-check/{PRD,SPEC,TRACEABILITY}.md` |
-| 本机部署 | 2026-12-05：`shipgate install --yes --hooks --prune` 重装 3 个 skill（AC-10），`doctor` / `status --strict` 退出码 0；以 LF 字节为源的探针 `errors=0`（AC-4） |
-| 发布 | 不在本 CHG 授权内（修复在 `main` 上；要进 npm 需另发新版，由主人决定） |
-| 交付状态 | 代码、文档、本机验收（AC-1 ~ AC-10）完成；提交推送与 CI（AC-11）进行中 |
+| 本机部署 | 2026-12-05：`shipgate install --yes --hooks --prune` 重装 3 个 skill（AC-10），`doctor` / `status --strict` 退出码 0；以 LF 字节为源的探针 `errors=0`（AC-4）。升到 0.5.1 后又跑了一次：14 个有 skill 的 harness 各重装 `agent-fleet-ops`，14 份注入文件 `[updated]`（区块里的版本号），`doctor` / `status --strict` 退出码 0；三份有读取上限的规则文件是 23,024 / 41,418 / 40,736 字节，都没超 |
+| 发布 | 主人 2026-12-05 确认后以 `v0.5.1` 发布。升版提交 `12e9d13` 的 `ci` 四个任务全过（run 47525203684）；`release` 的 `verify`、`publish` 都 success（run 47525303861）；npm 的发布通知是 2026-12-05T13:32:24Z，shasum `0e0681550a842c97398f078c3258e43299a270f1`。**未执行**：下载发布包逐文件核对字节、用发布出去的代码反查本机——发布之后代理节点中断，npm 与 GitHub 都连不上 |
+| 交付状态 | 代码、文档、本机验收、CI（AC-1 ~ AC-11）与 0.5.1 发布完成。还差两项收尾：发布包核对（见上一行），以及推送本记录 |
