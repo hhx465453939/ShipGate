@@ -35,7 +35,7 @@ approved_at: 2026-12-04
 | AC-7 | `node bin/shipgate.mjs quality .` | ✅ 退出码 0：`score 90 ≥ 80，无 error 级发现`（本机 aislop 0.22.3） | 2026-12-05 |
 | AC-8 | `node bin/shipgate.mjs security .` | ✅ 退出码 0：`本地静态安全审计通过（secrets + aislop-security，扫描 242 文件，0 error）` | 2026-12-05 |
 | AC-9 | `AGENTS.md` 与 `docs/ARCHITECTURE.md` 的约定 | ✅ `AGENTS.md` 硬约束表新增一行「测试的临时目录一律经 `test/tmpdir.mjs` 的 `scratch()` 创建」（`grep -c '^| 测试的临时目录一律经' AGENTS.md` → `1`）；`docs/ARCHITECTURE.md` 新增「## 测试」一节（`grep -c '^## 测试'` → `1`） | 2026-12-05 |
-| AC-10 | 推送后 GitHub Actions `ci`（main）；Node 20 / 22 / 24 上回归用例全过 | 待实测（推送后补记） | - |
+| AC-10 | 推送后 GitHub Actions `ci`（main）；Node 20 / 22 / 24 上回归用例全过 | ✅ 提交 `f0d7a27` 推送后，`ci` 工作流 `completed / success`，四个任务各自 success：`verify (20)`、`verify (22)`、`verify (24)`、`quality`——https://github.com/hhx465453939/ShipGate/actions/runs/47468165842 。7 条回归用例在 Linux 的三个 Node 版本上全过；`quality` 用的是 CI 固定的 aislop 0.23.0，补上了本机 0.22.3 验证不到的那一环 | 2026-12-05 |
 
 ## 3. 影响面与回归关注
 
@@ -57,4 +57,4 @@ approved_at: 2026-12-04
 | 改动文件 | `test/tmpdir.mjs`（新增：`scratch` / `scratchRoot` / `removeTree`，进程退出时删除根目录）· `test/tmpdir.test.mjs`（新增，7 用例）· 15 个 `test/*.test.mjs`（改用助手）· `AGENTS.md`（硬约束表加一行）· `docs/ARCHITECTURE.md`（新增「测试」一节） |
 | 新增契约 | `tasks/CHG-20261204-test-scratch-cleanup/{PRD,SPEC,TRACEABILITY}.md` |
 | 发布 | 不涉及（未升版本，随 0.4.2 发布） |
-| 交付状态 | 代码、文档与本机验收（AC-1 ~ AC-9）已完成；CI 见 AC-10 |
+| 交付状态 | 代码、文档、本机验收（AC-1 ~ AC-9）与 CI（AC-10）均已完成；发布不涉及（未升版本，随 0.4.2 发布） |
