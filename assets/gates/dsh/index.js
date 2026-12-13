@@ -305,18 +305,36 @@ const newMessageId = () => `enforce-rules-${Date.now().toString(36)}-${(messageS
 /**
  * Candidate `UserMessage` shapes for `agent.inject` / `agent.steer`.
  *
- * `session.md` says a message is "one identified, immutable role/source/content
- * value", and `MessageSourceMap` is a merge-extensible sum type where "each
- * producer declares its own kind" and consumers "fall through unknown kinds" —
- * so `{ kind: 'enforce-rules' }` is the semantically correct source; the extra
- * shapes exist only because the exact id requirement is not verifiable from the
- * documents alone. First one that the harness accepts wins.
+ * The identity field is NOT a guess: session format v4 names it `id`
+ * (`packages/llm/llm/src/message.ts`, MessageBase.id — "stable identity preserved
+ * across every representation boundary"); `messageId` is its retired pre-v4 name.
+ *
+ * This matters because `agent.inject` / `agent.steer` accept ANY object without
+ * throwing — they hand the value to the inbox, and identity is only checked when
+ * the log is READ back (`assertMessageEventShape`). So "first candidate the
+ * harness accepts wins" always resolved to the first one, and a message written
+ * with `messageId` instead of `id` was persisted happily and then failed the whole
+ * session at load time ("session event at seq N lacks an identified message",
+ * every event of that session lost). CHG-20261213-dsh-gate-message-identity.
+ *
+ * `MessageSourceMap` is a merge-extensible sum type where each producer declares
+ * its own kind and consumers fall through unknown kinds, so
+ * `{ kind: 'enforce-rules' }` is the semantically correct source.
  */
-const messageCandidates = (text) => [
-  { role: 'user', messageId: newMessageId(), content: [{ type: 'text', text }], source: { kind: 'enforce-rules' } },
-  { role: 'user', content: [{ type: 'text', text }], source: { kind: 'enforce-rules' } },
-  { role: 'user', content: [{ type: 'text', text }], source: { kind: 'user' } },
-];
+const messageCandidates = (text) => {
+  // One identity value for every candidate, so a shipped reminder is traceable
+  // whichever shape the harness ends up taking.
+  const id = newMessageId();
+  const content = [{ type: 'text', text }];
+  return [
+    { id, role: 'user', content, source: { kind: 'enforce-rules' } },
+    // Pre-v4 shape. Only reached if the harness throws on the first candidate;
+    // the current dsh never does, so this is a compatibility fallback, not the
+    // production path.
+    { role: 'user', messageId: id, content, source: { kind: 'enforce-rules' } },
+    { role: 'user', content, source: { kind: 'user' } },
+  ];
+};
 
 /**
  * Deliver one message through `agent[method]`, trying the documented shapes.
