@@ -58,6 +58,17 @@
 注：`node --test test/`（传目录）在本机 Node 24 会报一条空测试失败，CI 与 `package.json`
 用的都是 `test/*.test.mjs` 通配写法，已验证该写法全绿；不改 `package.json`。
 
+### 3.3 0.5.2 发布与 npm 正式包实测核对（2026-12-13）
+
+| 项 | 实测结果 |
+|---|---|
+| 升版与标签 | 升版提交 `664f318`（`package.json` `0.5.1` → `0.5.2`，blob 保持 `i/lf`），标签 `v0.5.2` |
+| 升版前本地闸 | `sensitive:check` 0 命中（278 文件）；`node --test "test/*.test.mjs"` 184 tests / 180 pass / 0 fail / 4 skipped；`skillpack:check` 通过；`spec check` 26 契约成立；`quality .` score 91；`security` 0 error；`npm pack --dry-run` 167 文件 |
+| GitHub Actions `ci` | `completed / success`（run `49117483450`：`verify (20)` / `verify (22)` / `verify (24)` / `quality` 全过） |
+| GitHub Actions `release` | `completed / success`（run `49117489100`，`v0.5.2`：`verify` 与 `publish` 均通过） |
+| npm 登记状态 | `npm view shipgate-cli version` = `0.5.2`，`dist-tags.latest` = `0.5.2`，发布时间 `2026-12-13T13:50:54.506Z`，shasum `5d0c2b045d86fbcc5f0414909237b61c1a8f6dd9` |
+| 正式包字节与运行态核对 | 下载 `shipgate-cli-0.5.2.tgz` 校验 SHA1 匹配；解压后 167 个文件与 `v0.5.2` 标签逐字节一致（`missing=0`、`diff=0`）；从正式包加载 `assets/gates/dsh/index.js` 执行 `messageCandidates`，首选候选键为 `id,role,content,source`（无 `messageId`），兼容候选复用同一 `id` |
+
 ## 4. 风险、边界与遗留
 
 1. **两份日志此刻正被写入，已按设计跳过**：`session-bdb1b71f…`（本次会话自身）与
