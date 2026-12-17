@@ -31,6 +31,7 @@ const SKIP_SKILLS = new Set([
   'shipgate-install',
   'shipgate-midscene',
   'shipgate-frontend-kit',
+  'github-org-security-ops',
 ]);
 
 // The source wraps the path in backticks (`` `.claude/skills/x.md` ``); the

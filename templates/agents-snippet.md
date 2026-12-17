@@ -1,7 +1,7 @@
-<!-- shipgate:begin v7 -->
+<!-- shipgate:begin v8 -->
 ## ShipGate 闸链（`shipgate install` 维护的托管区块，勿手改区块内内容）
 
-本机部署了 ShipGate {{VERSION}}：34 个开发 skill + 4 道闸 + 按 harness 分级的门控。
+本机部署了 ShipGate {{VERSION}}：35 个开发 skill + 4 道闸 + 按 harness 分级的门控。
 
 ### 一件事先记住：先立契约，再写代码
 
@@ -30,6 +30,7 @@
 | 子代理交接 | `subagent-contract` |
 | 调试 | `code-debugger` / `debug-ui` |
 | 审查 | `code-review` / `security-audit` / `ux-experience-audit` |
+| GitHub 组织安全治理与权限审计 | `github-org-security-ops` |
 | 前后端联调 / UI 视觉 E2E | `shipgate-midscene`（必选引擎 `Midscene`） |
 | 前端页面 / 视频项目 UI / 动效与组件参考 | `shipgate-frontend-kit`（可选部署 `shipgate kits install frontend`） |
 | 迭代与收尾 | `iteration-manager` / `nodejs-npm-auto-release` |

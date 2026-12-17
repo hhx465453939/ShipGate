@@ -9,7 +9,7 @@
 <br />
 <br />
 
-**One zero-dependency CLI to deploy 34 engineering skills, 4 deterministic gates, process-level hard gates, resilient engine management (including Midscene visual E2E & local network detection), an optional frontend reference kit (MIT component/motion sources + material links), and an out-of-process overnight loop runner across every coding agent you use.**
+**One zero-dependency CLI to deploy 35 engineering skills, 4 deterministic gates, process-level hard gates, resilient engine management (including Midscene visual E2E & local network detection), an optional frontend reference kit (MIT component/motion sources + material links), GitHub organization security governance (audit & hardening scripts), and an out-of-process overnight loop runner across every coding agent you use.**
 
 <p>
   <strong>English</strong> &nbsp;·&nbsp; <a href="./README.zh-CN.md">简体中文</a>
@@ -30,7 +30,7 @@
   <a href="#dual-mode-security-midscene--resilient-engine-management">Security, Midscene &amp; engines</a> &nbsp;/&nbsp;
   <a href="#harness-matrix--gate-tiering">16 Harnesses</a> &nbsp;/&nbsp;
   <a href="#out-of-process-overnight-loop--context-memory">Loop Engine</a> &nbsp;/&nbsp;
-  <a href="#34-full-lifecycle-engineering-skills">34 Skills</a>
+  <a href="#35-full-lifecycle-engineering-skills">35 Skills</a>
 </p>
 
 </div>
@@ -79,7 +79,7 @@ shipgate doctor                             # verify skills, blocks, hard gates,
 
 | Safety Guarantee | How It Works |
 |---|---|
-| **Non-destructive inject** | Never overwrites your `CLAUDE.md`, `AGENTS.md`, or `GEMINI.md` — only updates `<!-- shipgate:begin v6 --> ... <!-- shipgate:end -->` |
+| **Non-destructive inject** | Never overwrites your `CLAUDE.md`, `AGENTS.md`, or `GEMINI.md` — only updates `<!-- shipgate:begin v8 --> ... <!-- shipgate:end -->` |
 | **Daily auto-backup** | Creates `*.shipgate-bak.<date>` before first edit; revert anytime via `shipgate rollback <id>` or `shipgate revoke <id>` |
 | **Idempotent & auditable** | Every skill is hash-verified against `.shipgate` manifest; `shipgate status --strict` fails on any drift |
 
@@ -229,17 +229,17 @@ shipgate stats                             # token & injection-byte p50-p95 repo
 
 ---
 
-## 34 Full-Lifecycle Engineering Skills
+## 35 Full-Lifecycle Engineering Skills
 
 <details>
-<summary><strong>Expand all 34 bundled skills by lifecycle stage</strong></summary>
+<summary><strong>Expand all 35 bundled skills by lifecycle stage</strong></summary>
 
 | Stage | Skills |
 |---|---|
 | **Discovery & Spec** | `intent-grill` · `prd` · `project-health-audit` · `ai-spec` · `shipgate-spec` |
 | **Implementation** | `goal-driven-development` · `ralph` · `ralph-yolo` · `loop-engineer` · `api-first-modular` · `codebase-context` |
 | **Debugging** | `code-debugger` · `debug-ui` · `shipgate-midscene` · `shipgate-frontend-kit` · `dev-env-scan` |
-| **Quality & Security** | `code-review` · `security-audit` · `ux-experience-audit` · `shipgate-quality` · `shipgate-security` |
+| **Quality & Security** | `code-review` · `security-audit` · `ux-experience-audit` · `shipgate-quality` · `shipgate-security` · `github-org-security-ops` |
 | **Overnight & Memory** | `loop-runner` · `shipgate-context-compact` · `subagent-contract` · `overnight-playbook` |
 | **Release & Ops** | `iteration-manager` · `nodejs-npm-auto-release` · `gh-actions-architect` · `fork-sync` · `dev-host-init` · `agent-fleet-ops` · `discover-skill-opportunities` · `shipgate` · `shipgate-install` |
 
@@ -255,7 +255,7 @@ shipgate stats                             # token & injection-byte p50-p95 repo
 
 ```bash
 npm test                                   # full node:test suite
-npm run skillpack:check                    # verify all 34 skills + 24 commands frontmatter
+npm run skillpack:check                    # verify all 35 skills + 24 commands frontmatter
 npm run sensitive:check                    # public-repo zero-leak check
 node bin/shipgate.mjs spec check           # verify CHG contract integrity
 node bin/shipgate.mjs quality --changes    # run aislop quality gate

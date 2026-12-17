@@ -50,6 +50,9 @@ const PACK_REQUIRED = [
   'src/commands/kits.mjs',
   'skills/shipgate-midscene/SKILL.md',
   'skills/shipgate-frontend-kit/SKILL.md',
+  'skills/github-org-security-ops/SKILL.md',
+  'skills/github-org-security-ops/scripts/audit_github_orgs.py',
+  'skills/github-org-security-ops/scripts/harden_github_org.py',
   'templates/agents-snippet.md',
 ];
 const PACK_FORBIDDEN_PREFIXES = ['tasks/', '.aislop/', 'cache/', 'shipgate/'];

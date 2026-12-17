@@ -9,7 +9,7 @@
 <br />
 <br />
 
-**一个零运行时依赖的 CLI，把 34 个全周期开发 skill、4 道确定性出厂闸、进程级硬门控、稳健引擎托管（含 Midscene 视觉 E2E 与本地网络探测）、可选前端参考库（MIT 组件/动效源码 + 素材开发链接）与进程外彻夜续航引擎，一次部署到你正在使用的每一个编码智能体。**
+**一个零运行时依赖的 CLI，把 35 个全周期开发 skill、4 道确定性出厂闸、进程级硬门控、稳健引擎托管（含 Midscene 视觉 E2E 与本地网络探测）、可选前端参考库（MIT 组件/动效源码 + 素材开发链接）、GitHub 组织安全治理（权限审计与基线加固脚本）与进程外彻夜续航引擎，一次部署到你正在使用的每一个编码智能体。**
 
 <p>
   <a href="./README.md">English</a> &nbsp;·&nbsp; <strong>简体中文</strong>
@@ -30,7 +30,7 @@
   <a href="#安全闸双模式midscene-与稳健引擎托管">安全、Midscene 与引擎</a> &nbsp;/&nbsp;
   <a href="#harness-矩阵与门控分级">16 大 Harness</a> &nbsp;/&nbsp;
   <a href="#进程外彻夜续航与三层记忆loop-engine">彻夜续航</a> &nbsp;/&nbsp;
-  <a href="#34-个全周期开发-skill">34 个 Skill</a>
+  <a href="#35-个全周期开发-skill">35 个 Skill</a>
 </p>
 
 </div>
@@ -79,7 +79,7 @@ shipgate doctor                             # 体检：skills、注入区块、�
 
 | 安全护栏 | 实现机制 |
 |---|---|
-| **非破坏性注入** | 永不整体覆盖你的 `CLAUDE.md`、`AGENTS.md` 或 `GEMINI.md`——只维护 `<!-- shipgate:begin v6 --> … <!-- shipgate:end -->` 托管区块 |
+| **非破坏性注入** | 永不整体覆盖你的 `CLAUDE.md`、`AGENTS.md` 或 `GEMINI.md`——只维护 `<!-- shipgate:begin v8 --> … <!-- shipgate:end -->` 托管区块 |
 | **每日自动备份** | 首次修改前自动留 `*.shipgate-bak.<日期>`；随时用 `shipgate rollback <id>` 或 `shipgate revoke <id>` 恢复 |
 | **幂等可审计** | 每个 skill 逐文件做 hash 校验并记入 manifest；`shipgate status --strict` 发现漂移直接返回退出码 `1` |
 
@@ -229,17 +229,17 @@ shipgate stats                             # tokens 与每轮注入字节 p50-p9
 
 ---
 
-## 34 个全周期开发 Skill
+## 35 个全周期开发 Skill
 
 <details>
-<summary><strong>展开查看 34 个随包分发的 Skill 清单</strong></summary>
+<summary><strong>展开查看 35 个随包分发的 Skill 清单</strong></summary>
 
 | 阶段 | Skill |
 |---|---|
 | **需求与契约** | `intent-grill` · `prd` · `project-health-audit` · `ai-spec` · `shipgate-spec` |
 | **实现** | `goal-driven-development` · `ralph` · `ralph-yolo` · `loop-engineer` · `api-first-modular` · `codebase-context` |
 | **调试** | `code-debugger` · `debug-ui` · `shipgate-midscene` · `shipgate-frontend-kit` · `dev-env-scan` |
-| **质量与安全** | `code-review` · `security-audit` · `ux-experience-audit` · `shipgate-quality` · `shipgate-security` |
+| **质量与安全** | `code-review` · `security-audit` · `ux-experience-audit` · `shipgate-quality` · `shipgate-security` · `github-org-security-ops` |
 | **续航与记忆** | `loop-runner` · `shipgate-context-compact` · `subagent-contract` · `overnight-playbook` |
 | **发布与元能力** | `iteration-manager` · `nodejs-npm-auto-release` · `gh-actions-architect` · `fork-sync` · `dev-host-init` · `agent-fleet-ops` · `discover-skill-opportunities` · `shipgate` · `shipgate-install` |
 
@@ -255,7 +255,7 @@ shipgate stats                             # tokens 与每轮注入字节 p50-p9
 
 ```bash
 npm test                                   # 全量 node:test 单测
-npm run skillpack:check                    # 校验 34 个 skill 与 24 个 command 的 frontmatter
+npm run skillpack:check                    # 校验 35 个 skill 与 24 个 command 的 frontmatter
 npm run sensitive:check                    # 公开仓库零敏感信息泄露检查
 node bin/shipgate.mjs spec check           # 校验 CHG 契约完整性
 node bin/shipgate.mjs quality --changes    # 增量质量闸（aislop）

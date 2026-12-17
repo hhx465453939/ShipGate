@@ -39,7 +39,7 @@ bin/shipgate.mjs ─► src/cli.mjs（解析 argv、加载配置、分发）
 
 ## 3.5 技能包
 
-`skills/` 是随包分发的 34 个开发 skill（27 个全周期与运维 + 7 个闸用法、Midscene 与前端参考库路由），`commands/` 24 个 slash command，`agents/` 2 个 subagent。安装时按 harness 能力落到对应目录（见 `docs/HARNESS.md`），清单从磁盘扫描而来，新增 skill 不需要改代码。
+`skills/` 是随包分发的 35 个开发 skill（28 个全周期与运维 + 7 个闸用法、Midscene 与前端参考库路由；含 GitHub 组织安全治理技能 `github-org-security-ops`），`commands/` 24 个 slash command，`agents/` 2 个 subagent。安装时按 harness 能力落到对应目录（见 `docs/HARNESS.md`），清单从磁盘扫描而来，新增 skill 不需要改代码。
 
 自定义 harness 从 `~/.config/shipgate/config.json` 的 `custom` 读取，不改代码就能接新 agent。
 

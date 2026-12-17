@@ -36,7 +36,7 @@ jobs:
       - name: 离线隔离回归（干净 HOME）
         run: |
           mkdir -p "$RUNNER_TEMP/sg-empty-home"
-          HOME="$RUNNER_TEMP/sg-empty-home" node --test test/engines.test.mjs test/midscene.test.mjs test/network.test.mjs test/harness-coverage.test.mjs test/frontend-kit.test.mjs test/frontend-kit-cli.test.mjs
+          HOME="$RUNNER_TEMP/sg-empty-home" node --test test/engines.test.mjs test/midscene.test.mjs test/network.test.mjs test/harness-coverage.test.mjs test/frontend-kit.test.mjs test/frontend-kit-cli.test.mjs test/github-org-security-ops.test.mjs
       - name: 技能包体检
         run: node scripts/migrate-skillpack.mjs --check
       - name: 发布一致性检查
