@@ -4,29 +4,18 @@ import { HOME, expand } from './cfg.mjs';
 import { cacheDir, stateDir } from './state.mjs';
 import { exists, readIfExists, today, writeText } from './fsx.mjs';
 import { run, which } from './exec.mjs';
+import {
+  DEFAULT_GITHUB_MIRRORS,
+  DEFAULT_PYPI_MIRRORS,
+  orderGithubCandidates,
+  orderPypiCandidates,
+} from './network.mjs';
+
+export { DEFAULT_GITHUB_MIRRORS, DEFAULT_PYPI_MIRRORS };
 
 export const CBH_REPO_URL = 'https://github.com/elementalsouls/Claude-BugHunter';
 export const CBH_REPO_GIT = `${CBH_REPO_URL}.git`;
 export const CBH_API_COMMIT = 'https://api.github.com/repos/elementalsouls/Claude-BugHunter/commits/main';
-
-export const DEFAULT_GITHUB_MIRRORS = [
-  'https://ghfast.top/',
-  'https://gh-proxy.com/',
-  'https://mirror.ghproxy.com/',
-];
-
-export const DEFAULT_PYPI_MIRRORS = [
-  'https://pypi.org/simple',
-  'https://pypi.tuna.tsinghua.edu.cn/simple',
-  'https://mirrors.aliyun.com/pypi/simple/',
-];
-
-function applyMirror(prefix, repoGit) {
-  const clean = String(prefix ?? '').trim();
-  if (!clean) return null;
-  if (clean.endsWith('.git') || clean.includes('Claude-BugHunter')) return clean;
-  return `${clean.replace(/\/+$/, '')}/${repoGit}`;
-}
 
 /**
  * Build ordered git clone/fetch candidates.
@@ -39,21 +28,17 @@ export function buildGithubCandidates({
   envMirror = process.env.SHIPGATE_GITHUB_MIRROR,
   cfgMirrors = [],
   defaultMirrors = DEFAULT_GITHUB_MIRRORS,
+  network = null,
 } = {}) {
-  const explicit = [
-    ...(envMirror ? String(envMirror).split(',') : []),
-    ...(Array.isArray(cfgMirrors) ? cfgMirrors : []),
-  ]
-    .map((m) => applyMirror(m, repoGit))
-    .filter(Boolean);
-
-  const fallbacks = defaultMirrors.map((m) => applyMirror(m, repoGit)).filter(Boolean);
-  return [...new Set([...explicit, repoGit, ...fallbacks])];
+  return orderGithubCandidates({ repoGit, network, envMirror, cfgMirrors, defaultMirrors });
 }
 
-export function buildPypiCandidates({ cfgMirrors = [], defaultMirrors = DEFAULT_PYPI_MIRRORS } = {}) {
-  const explicit = (Array.isArray(cfgMirrors) ? cfgMirrors : []).map((m) => String(m).trim()).filter(Boolean);
-  return [...new Set([...explicit, ...defaultMirrors])];
+export function buildPypiCandidates({ cfgMirrors = [], defaultMirrors = DEFAULT_PYPI_MIRRORS, network = null } = {}) {
+  if (!network) {
+    const explicit = (Array.isArray(cfgMirrors) ? cfgMirrors : []).map((m) => String(m).trim()).filter(Boolean);
+    return [...new Set([...explicit, ...defaultMirrors])];
+  }
+  return orderPypiCandidates({ network, envIndex: '', cfgMirrors, defaultMirrors });
 }
 
 export function managedCbhDir(cfg = {}, { home = HOME, baseStateDir = null } = {}) {
@@ -118,6 +103,7 @@ export function resolveCbhSource(cfg = {}, { home = HOME, baseStateDir = null, r
  */
 export function syncCbhSource({
   cfg = {},
+  network = null,
   targetDir = null,
   home = HOME,
   baseStateDir = null,
@@ -126,7 +112,7 @@ export function syncCbhSource({
 } = {}) {
   const info = resolveCbhSource(cfg, { home, baseStateDir, runFn });
   const dest = targetDir ?? (info.exists ? info.sourceDir : info.managedDir);
-  const candidates = buildGithubCandidates({ cfgMirrors: cfg?.engines?.githubMirrors });
+  const candidates = buildGithubCandidates({ cfgMirrors: cfg?.engines?.githubMirrors, network });
   const attempts = [];
   const env = { GIT_TERMINAL_PROMPT: '0' };
 
@@ -214,7 +200,10 @@ function resolvePython(whichFn = which) {
  * Install or upgrade the `cbh` CLI from a local checkout, preferring pipx and
  * falling back across PyPI mirrors when using pip.
  */
-export function installCbhCli(sourceDir, { cfg = {}, upgrade = false, runFn = run, whichFn = which, timeout = 180_000 } = {}) {
+export function installCbhCli(
+  sourceDir,
+  { cfg = {}, network = null, upgrade = false, runFn = run, whichFn = which, timeout = 180_000 } = {},
+) {
   const attempts = [];
   const pipx = whichFn('pipx');
   if (pipx) {
@@ -229,7 +218,7 @@ export function installCbhCli(sourceDir, { cfg = {}, upgrade = false, runFn = ru
     return { ok: false, method: 'none', attempts, error: '未找到 python / python3 或 pipx，无法安装 cbh CLI' };
   }
 
-  const mirrors = buildPypiCandidates({ cfgMirrors: cfg?.engines?.pypiMirrors });
+  const mirrors = buildPypiCandidates({ cfgMirrors: cfg?.engines?.pypiMirrors, network });
   for (const index of mirrors) {
     const args = ['-m', 'pip', 'install', '--user', ...(upgrade ? ['--upgrade'] : []), '-i', index, sourceDir];
     const res = runFn(py, args, { timeout });

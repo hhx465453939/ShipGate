@@ -40,6 +40,14 @@ function cmdShimInvocation(cmd, args) {
 }
 
 export function run(cmd, args = [], { timeout = 600_000, cwd, env } = {}) {
+  if (
+    process.platform === 'win32' &&
+    !/[\\/]/.test(cmd) &&
+    !/\.(exe|cmd|bat|com)$/i.test(cmd)
+  ) {
+    const resolved = which(cmd);
+    if (resolved && /\.(cmd|bat)$/i.test(resolved)) cmd = resolved;
+  }
   const options = {
     encoding: 'utf8',
     timeout,

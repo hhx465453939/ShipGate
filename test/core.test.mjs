@@ -105,6 +105,20 @@ test('run() 能启动 .cmd 垫片，且带空格的参数不被拆开', { skip: 
   assert.match(result.stdout, /plain/);
 });
 
+test('run() 能把 Windows 裸命令解析到 PATH 上的 .cmd 垫片', { skip: process.platform !== 'win32' }, () => {
+  const dir = scratch('shipgate-bare-');
+  fs.writeFileSync(path.join(dir, 'my-shim.cmd'), '@echo off\r\necho ok\r\n');
+  const original = process.env.PATH;
+  try {
+    process.env.PATH = `${dir}${path.delimiter}${original ?? ''}`;
+    const result = run('my-shim', ['ok'], { timeout: 30_000 });
+    assert.equal(result.ok, true, result.stderr || `code=${result.code}`);
+    assert.match(result.stdout, /ok/);
+  } finally {
+    process.env.PATH = original;
+  }
+});
+
 // --- CHG-20261128-gate-bundle-integrity：引擎级错误不得当成代码问题 ---
 
 function stubAislop(payload) {

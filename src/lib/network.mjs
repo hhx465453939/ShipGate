@@ -36,6 +36,7 @@ export function applyGithubMirror(prefix, repoGit) {
   if (!clean) return null;
   if (clean.includes('{url}')) return clean.replaceAll('{url}', repoGit);
   if (clean.endsWith('.git')) return clean;
+  if (/^https?:\/\/(?:www\.)?github\.com\/[^/]+\/[^/]+\/?$/i.test(clean)) return clean;
   if (!isHttpUrl(clean)) return null;
   return `${stripSlash(clean)}/${repoGit}`;
 }

@@ -3,6 +3,7 @@ import path from 'node:path';
 import { version as toolVersion, which } from './exec.mjs';
 import { c, log } from './log.mjs';
 import { exists } from './fsx.mjs';
+import { MIDSCENE_REPO_URL, MIDSCENE_SKILLS_REPO_URL, resolveMidsceneSource } from './midscene.mjs';
 
 /**
  * Engine discovery lives here so every command reports the same thing. It used
@@ -14,6 +15,20 @@ export function resolveAislop(cwd) {
   const local = path.join(cwd, 'node_modules', '.bin', 'aislop');
   if (exists(local)) return local;
   return which('aislop');
+}
+
+export function resolveMidscene(cwd) {
+  const localBin = path.join(cwd, 'node_modules', '.bin');
+  const pick = (name) => {
+    for (const ext of process.platform === 'win32' ? ['.cmd', '.exe', ''] : ['']) {
+      const candidate = path.join(localBin, `${name}${ext}`);
+      if (exists(candidate)) return candidate;
+    }
+    return which(name);
+  };
+  const webBin = pick('midscene-web');
+  const cliBin = pick('midscene');
+  return { webBin, cliBin, bin: cliBin ?? webBin ?? null };
 }
 
 /**
@@ -127,16 +142,37 @@ export function checkEngines(ctx) {
   const aislopBin = resolveAislop(ctx.cwd);
   const cbhBin = which('cbh');
   const pipx = which('pipx');
+  const midsceneBins = resolveMidscene(ctx.cwd);
+  const midsceneSource = resolveMidsceneSource(ctx.cfg ?? {});
 
   return {
     aislop: {
+      required: true,
       bin: aislopBin,
       version: aislopBin ? toolVersion(aislopBin) : null,
       install: 'npm i -g aislop',
       path: aislopBin ? path.dirname(aislopBin) : null,
       onPath: onPath(aislopBin),
     },
+    midscene: {
+      required: true,
+      bin: midsceneBins.bin,
+      webBin: midsceneBins.webBin,
+      cliBin: midsceneBins.cliBin,
+      version: midsceneBins.cliBin
+        ? toolVersion(midsceneBins.cliBin)
+        : midsceneBins.webBin
+          ? toolVersion(midsceneBins.webBin)
+          : null,
+      install: 'shipgate engines install midscene',
+      repoUrl: MIDSCENE_REPO_URL,
+      skillsRepoUrl: MIDSCENE_SKILLS_REPO_URL,
+      skillsDir: midsceneSource.managedDir,
+      skillCount: midsceneSource.skillCount,
+      onPath: onPath(midsceneBins.bin),
+    },
     cbh: {
+      required: false,
       bin: cbhBin,
       // cbh has no --version switch; say so instead of printing a blank.
       version: cbhBin ? toolVersion(cbhBin, null) : null,
@@ -161,7 +197,8 @@ export function reportEngines(engines, { withPath = true } = {}) {
     // prints its finding separately.
     if (name === 'pythonEngine') continue;
     if (!info.bin) {
-      log.warn(`${name} 未安装 → ${info.install}`);
+      const required = info.required ? ' [必选]' : '';
+      log.warn(`${name}${required} 未安装 → ${info.install}`);
       continue;
     }
     const version = info.version ?? (info.noVersionFlag ? '(无版本开关)' : '(版本未知)');

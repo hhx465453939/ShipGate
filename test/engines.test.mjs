@@ -157,3 +157,48 @@ test('checkCbhUpstream：离线不抛栈；检测到新提交报 outdated', asyn
   assert.equal(updated.outdated, true);
   assert.equal(updated.updateCommand, 'shipgate engines update cbh');
 });
+
+test('buildGithubCandidates：network mirror 报告时健康镜像优先、原生地址兜底', () => {
+  const network = {
+    github: {
+      strategy: 'mirror',
+      direct: { url: 'https://github.com', ok: false },
+      probes: [
+        { url: 'https://github.com', ok: false, latencyMs: 0, direct: true },
+        { url: 'https://ghfast.top/', ok: true, latencyMs: 20 },
+        { url: 'https://gh-proxy.com/', ok: true, latencyMs: 80 },
+        { url: 'https://mirror.ghproxy.com/', ok: false, latencyMs: 0 },
+      ],
+    },
+  };
+  const list = buildGithubCandidates({ envMirror: '', cfgMirrors: [], network });
+  assert.equal(list[0], `https://ghfast.top/${CBH_REPO_GIT}`);
+  assert.equal(list[1], `https://gh-proxy.com/${CBH_REPO_GIT}`);
+  assert.ok(list.includes(CBH_REPO_GIT));
+});
+
+test('installCbhCli：network.pypi mirror 策略时国内 PyPI 源优先', () => {
+  const network = {
+    pypi: {
+      strategy: 'mirror',
+      direct: { url: 'https://pypi.org/simple', ok: true, latencyMs: 2000 },
+      probes: [
+        { url: 'https://pypi.org/simple', ok: true, latencyMs: 2000, direct: true },
+        { url: 'https://pypi.tuna.tsinghua.edu.cn/simple', ok: true, latencyMs: 40 },
+        { url: 'https://mirrors.aliyun.com/pypi/simple', ok: false, latencyMs: 500 },
+      ],
+    },
+  };
+  const indices = [];
+  const res = installCbhCli('/tmp/cbh-src', {
+    network,
+    whichFn: (bin) => (bin === 'python' || bin === 'python3' ? '/bin/python' : null),
+    runFn: (bin, args) => {
+      indices.push(args[args.indexOf('-i') + 1]);
+      return { ok: true, code: 0, stdout: 'ok', stderr: '' };
+    },
+  });
+  assert.equal(res.ok, true);
+  assert.match(res.index, /tsinghua/);
+  assert.equal(indices[0], 'https://pypi.tuna.tsinghua.edu.cn/simple');
+});
