@@ -1,9 +1,29 @@
 ---
 name: shipgate-midscene
-description: Midscene 视觉 E2E 与前后端联调路由入口。用户要验收页面交互、真实浏览器 UI 冒烟、复现前端缺陷或用视觉断言验证全栈闭环时使用；也覆盖 Midscene 必选引擎部署、本地网络探测与模型环境变量配置。优先按需读取本地 midscene-skills 的 browser 技能，通过 midscene-web / midscene 执行并回报实测证据。
+description: Midscene 视觉 E2E 与前后端联调路由入口。用户要验收页面交互、真实浏览器 UI 冒烟、复现前端缺陷或用视觉断言验证全栈闭环时使用；内置零配置自动桥接本机智能体模型网关，也覆盖 Midscene 必选引擎部署、本地网络探测与模型环境变量配置。优先按需读取本地 midscene-skills 的 browser 技能，通过 midscene-web / midscene 执行并回报实测证据。
 ---
 
 # shipgate-midscene — Midscene 前后端联调与视觉 E2E
+
+## 零配置自动桥接（推荐默认）
+
+不用手工配 4 个环境变量：`shipgate midscene` 会自动解析本机当前开发智能体（`pi` / `dsh` / `opencode` / `codex` / `kimi` / `claude` 自定义代理网关或 `OPENAI_*` / `DEEPSEEK_*`）已配置的模型网关，并把密钥**只保留在内存中**注入子进程 `env`，绝不落盘、绝不打印、绝不出现在 `--json` 中。
+
+```bash
+shipgate midscene bridge [--json]      # 诊断桥接来源、模型与推导 family（不打印密钥）
+shipgate midscene verify               # 直调 midscene model verify（连通 + 图像理解 + 视觉定位）
+shipgate midscene connect --url http://localhost:<port>
+shipgate midscene act "点击登录按钮"
+shipgate midscene assert "显示欢迎页"
+shipgate midscene query "提取当前用户名"
+shipgate midscene take_screenshot
+shipgate midscene close
+```
+
+- 桥接顺序：显式 `MIDSCENE_MODEL_*` → `shipgate` 配置 `engines.midsceneModel` → `OPENAI_*` / `DEEPSEEK_*` → 当前活跃智能体优先的本地配置（`pi`、`dsh`、`opencode`、`codex`、`kimi`、`claude` 非官方网关）。
+- `--from <source>` / `--model <name>` / `--family <family>` 可显式覆盖；family 未命中已知家族时省略，交 Midscene 默认 OpenAI 兼容适配器处理（绝不编造非法值）。
+- `shipgate midscene web <args...>` 与 `shipgate midscene cli <args...>` 原样透传参数到 `midscene-web` / `midscene`；`--help` / `--version` 无需先配模型即可直通。
+- 手工 `MIDSCENE_MODEL_API_KEY` / `MIDSCENE_MODEL_NAME` / `MIDSCENE_MODEL_BASE_URL` / `MIDSCENE_MODEL_FAMILY` 仍作为高级覆盖保留（优先级最高）。
 
 ## 上游与路线（不用 MCP）
 
@@ -22,6 +42,8 @@ shipgate engines update midscene       # 更新官方技能库与 CLI
 
 `shipgate install --yes` 默认自动部署 Midscene（已就绪则快速跳过；离线会告警但给出补装命令）。可用 `--skip-midscene` 或 `SHIPGATE_SKIP_MIDSCENE=1` 显式跳过。
 
+`shipgate engines install midscene` / `update midscene` 安装后会冒烟 `midscene --version`；若检测到全局 npm 的 `puppeteer` 嵌套冲突（`Cannot find module 'puppeteer'`），会自动补装 `puppeteer` 并复测。
+
 ## 本地托管官方技能（按需读取）
 
 路径：`~/.config/shipgate/engines/midscene-skills/skills/`，含 6 个官方技能：
@@ -37,7 +59,7 @@ shipgate engines update midscene       # 更新官方技能库与 CLI
 
 每次执行前先读对应技能的 `SKILL.md`，不要凭记忆猜命令参数。
 
-## 模型环境变量（密钥绝不入仓）
+## 模型环境变量（高级覆盖；密钥绝不入仓）
 
 在 shell 或本机环境里配置以下 4 个变量（真实密钥只放本机环境或未入仓的 `.env`，绝不提交仓库）：
 

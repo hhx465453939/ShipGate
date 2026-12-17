@@ -40,6 +40,7 @@ which cbh && cbh --help                # cbh 无 --version，只能看子命令
 - **`aislop`**（必选）：`quality` 闸与本地安全规则引擎。
 - **`Midscene`**（必选）：前后端联调与 UI 视觉 E2E 路由引擎，**不改变四道闸格局**。`shipgate install` 默认自动部署（本地网络探测 → 托管 `web-infra-dev/midscene-skills` → 安装 `@midscene/web` 与 `@midscene/cli`），`--skip-midscene` 可跳过；离线时告警但不阻断 harness 分发。`shipgate doctor` / `shipgate gates` / `shipgate engines status` 会把 `midscene` 标为 `[必选]` 并展示 CLI、技能库、Node 兼容、浏览器与模型变量状态。路由技能为 `shipgate-midscene`（上游：`https://github.com/web-infra-dev/midscene`、`https://github.com/web-infra-dev/midscene-skills`）。
 - **`cbh`**（可选）：授权外打渗透专项模式使用。
+- **零配置模型网关桥接**：`shipgate midscene bridge [--json]` 自动解析当前智能体已配好的模型网关（`pi`/`dsh`/`opencode`/`codex`/`kimi`/`claude` 自定义网关或 `OPENAI_*`/`DEEPSEEK_*`），密钥仅内存注入子进程 `env`，绝不落盘或打印；`shipgate midscene verify` 直调 `midscene model verify`（连通 + 图像理解 + 视觉定位）；`shipgate doctor` / `engines status` 显示自动桥接就绪 ✔ 而不再误报环境变量缺失。`shipgate engines install midscene` 检测到全局 npm `puppeteer` 嵌套冲突时会自动补装并复测。
 - `shipgate engines status --strict` 在 `aislop` 缺失或 `midscene`（`midscene-web` + `midscene` CLI + 本地技能库）未就绪时返回退出码 `3`；`shipgate engines install midscene` / `update midscene` 任一步失败返回 `1`。
 - 所有引擎安装/更新前都会先跑本地网络探测（`shipgate engines probe`），在直连与国内镜像之间择优并保留全量兜底链。
 
@@ -115,7 +116,7 @@ which cbh && cbh --help                # cbh 无 --version，只能看子命令
 | 立项 / 改需求 | `ai-spec`、`prd`、`intent-grill` | 写完后 `shipgate spec check` |
 | 写代码 | `goal-driven-development`、`ralph` | 每次编辑后 `shipgate quality` |
 | 调试 | `code-debugger`、`debug-ui` | 修完 `shipgate quality` |
-| 前后端联调 / 视觉 E2E | `shipgate-midscene`（`midscene-web` / `midscene`） | 真浏览器 `act`/`assert` 实测 + `shipgate quality` |
+| 前后端联调 / 视觉 E2E | `shipgate-midscene`（`shipgate midscene bridge\|verify` / `midscene-web`） | 真浏览器 `act`/`assert` 实测 + `shipgate quality` |
 | 审查 | `code-review`、`security-audit` | `shipgate quality` + `shipgate security --scope` |
 | 发布 | `nodejs-npm-auto-release`、`gh-actions-architect` | 提交前两道闸都要绿 |
 

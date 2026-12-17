@@ -44,6 +44,8 @@ const SKILL_COUNT_PATTERNS = {
 const PACK_REQUIRED = [
   'src/lib/network.mjs',
   'src/lib/midscene.mjs',
+  'src/lib/midscene-bridge.mjs',
+  'src/commands/midscene.mjs',
   'skills/shipgate-midscene/SKILL.md',
   'templates/agents-snippet.md',
 ];

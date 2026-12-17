@@ -79,7 +79,7 @@ shipgate doctor                             # 体检：skills、注入区块、�
 
 | 安全护栏 | 实现机制 |
 |---|---|
-| **非破坏性注入** | 永不整体覆盖你的 `CLAUDE.md`、`AGENTS.md` 或 `GEMINI.md`——只维护 `<!-- shipgate:begin v5 --> … <!-- shipgate:end -->` 托管区块 |
+| **非破坏性注入** | 永不整体覆盖你的 `CLAUDE.md`、`AGENTS.md` 或 `GEMINI.md`——只维护 `<!-- shipgate:begin v6 --> … <!-- shipgate:end -->` 托管区块 |
 | **每日自动备份** | 首次修改前自动留 `*.shipgate-bak.<日期>`；随时用 `shipgate rollback <id>` 或 `shipgate revoke <id>` 恢复 |
 | **幂等可审计** | 每个 skill 逐文件做 hash 校验并记入 manifest；`shipgate status --strict` 发现漂移直接返回退出码 `1` |
 
@@ -143,6 +143,7 @@ ShipGate 把**日常代码安全开发**与**外打渗透专项任务**清晰分
 
 - **上游（ShipGate 不搬运第三方源码）**：[`web-infra-dev/midscene`](https://github.com/web-infra-dev/midscene)（主项目）与 [`web-infra-dev/midscene-skills`](https://github.com/web-infra-dev/midscene-skills)（官方轻量 Agent Skills，含 `browser`、`vitest-midscene-e2e` 等 6 个技能）。
 - **托管部署**：官方技能库浅克隆到 `~/.config/shipgate/engines/midscene-skills`，并通过 npm 全局安装 `@midscene/web`（`midscene-web`）与 `@midscene/cli`（`midscene`）。Midscene ≥1.10 已下线 MCP，ShipGate 只走 **Skills + CLI**。`shipgate install --yes` 默认自动部署；`--skip-midscene`（或 `SHIPGATE_SKIP_MIDSCENE=1`）可跳过；离线安装时告警但不阻断 harness 分发。
+- **零配置模型网关桥接**：`shipgate midscene bridge|verify` 自动识别当前编码智能体已配好的模型网关（`pi`、`dsh`、`opencode`、`codex`、`kimi`、`claude` 自定义网关或 `OPENAI_*` / `DEEPSEEK_*`），按 Midscene 官方家族规则自动推导 `MIDSCENE_MODEL_FAMILY`，密钥仅在内存中注入子进程 `env`（绝不落盘、绝不打印、绝不出现在 `--json`）。`shipgate midscene verify` 直调内置 `model verify`（连通 + 图像理解 + 视觉定位），`connect|act|assert|query|take_screenshot` 同步透传到 `midscene-web`。`shipgate engines install midscene` 还会在检测到全局 npm `puppeteer` 嵌套冲突时自动补装并复测。
 - **路由技能**：`shipgate-midscene` 指引智能体按需读取 `~/.config/shipgate/engines/midscene-skills/skills/browser/SKILL.md`，用真浏览器的 `act` / `assert` / `query` / `take_screenshot` 完成 UI 验收。
 
 **本地网络前置探测**：所有引擎安装/更新前先运行 `shipgate engines probe`，并发探测 GitHub / npm / PyPI 的直连与国内镜像，择优主源并保留完整 fallback 链（只感知代理环境变量名，绝不回显其值）。
@@ -152,6 +153,8 @@ shipgate engines probe                    # 本地网络探测：GitHub / npm / 
 shipgate engines status [--strict]        # 查 aislop [必选]、midscene [必选]、cbh [可选] 与上游更新
 shipgate engines install midscene         # 官方 midscene-skills + @midscene/web & @midscene/cli（多源 fallback）
 shipgate engines update midscene          # 更新 Midscene 官方技能库与 CLI
+shipgate midscene bridge [--json]         # 零配置模型网关桥接诊断（绝不打印密钥）
+shipgate midscene verify                  # 连通 + 图像理解 + 视觉定位实测
 shipgate engines status                   # 查 aislop、cbh、本机 85 技能源码、侦察工具与上游更新
 shipgate engines install cbh              # 一键预装源码（国内镜像 fallback）+ cbh CLI
 shipgate engines update cbh               # 拉取上游新提交并升级 cbh CLI

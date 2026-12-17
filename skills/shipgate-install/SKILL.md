@@ -30,7 +30,7 @@ shipgate engines status --strict
 | 引擎 | 一键命令 | 容错机制 |
 |---|---|---|
 | `aislop` | `npm i -g aislop` 或 `shipgate engines install aislop` | 装在 PATH 上一次，所有 harness 共享 |
-| `Midscene`（**必选** · 前后端视觉 E2E） | `shipgate engines install midscene` | 先跑 `shipgate engines probe` 做本地网络探测，再按择优结果克隆官方轻量技能库 `web-infra-dev/midscene-skills` 到 `~/.config/shipgate/engines/midscene-skills`（临时目录原子切换不留坏目录），并全局安装 `@midscene/web` 与 `@midscene/cli`；已探测到本机 Chrome/Chromium/Edge 时默认跳过 Chromium 下载，镜像模式无浏览器时注入国内下载镜像地址。`shipgate install --yes` 默认自动部署 |
+| `Midscene`（**必选** · 前后端视觉 E2E） | `shipgate engines install midscene` | 先跑 `shipgate engines probe` 做本地网络探测，再按择优结果克隆官方轻量技能库 `web-infra-dev/midscene-skills` 到 `~/.config/shipgate/engines/midscene-skills`（临时目录原子切换不留坏目录），并全局安装 `@midscene/web` 与 `@midscene/cli`；已探测到本机 Chrome/Chromium/Edge 时默认跳过 Chromium 下载，镜像模式无浏览器时注入国内下载镜像地址。安装后冒烟 `midscene --version`，若命中全局 `puppeteer` 嵌套冲突会自动补装 `puppeteer` 并复测。`shipgate install --yes` 默认自动部署 |
 | `Claude-BugHunter`（`cbh` + 85 技能源码） | `shipgate engines install cbh` | 克隆按 `github.com` → `ghfast.top` → `gh-proxy.com` → `mirror.ghproxy.com` 依次 fallback，临时目录原子切换不留坏目录；CLI 安装优先 `pipx`，否则 `pip` 按 `pypi.org` → 清华源 → 阿里源依次 fallback |
 
 **本地网络前置探测**：所有引擎安装/更新前先自动运行 `probeNetworkEnv`（GitHub / npm / PyPI 直连 vs 国内镜像，默认 3 秒超时并发），按实测延迟择优并保留全量兜底链；也可独立诊断：
@@ -39,6 +39,8 @@ shipgate engines status --strict
 shipgate engines probe          # 文本：直连/镜像延迟与择优策略
 shipgate engines probe --json   # JSON：mode / 各源策略 / 代理变量名（绝不输出代理 URL 值）
 ```
+
+**零配置模型网关桥接**：Midscene 不需要手工配 4 个环境变量——`shipgate midscene bridge [--json]` 会按「显式 `MIDSCENE_MODEL_*` → `shipgate` 配置 → `OPENAI_*` / `DEEPSEEK_*` → 活跃智能体优先的 `pi`/`dsh`/`opencode`/`codex`/`kimi`/`claude` 本地配置」自动解析网关；`shipgate midscene verify` 直调 `midscene model verify`，`shipgate midscene connect|act|assert|query|take_screenshot` 同步透传到 `midscene-web`。密钥只在内存注入子进程 `env`，绝不落盘或打印。
 
 若处于受限网络，可显式指定镜像前缀：
 
@@ -128,12 +130,13 @@ shipgate rollback <id>     # 回滚到最近一次备份
 
 | 症状 | 排查方式 |
 |---|---|
-| agent 不知道有闸或区块是旧版 | 跑 `shipgate doctor` / `shipgate inject` 刷到最新 `v5` 区块（随包 33 个 skill，含 `shipgate-midscene`） |
+| agent 不知道有闸或区块是旧版 | 跑 `shipgate doctor` / `shipgate inject` 刷到最新 `v6` 区块（随包 33 个 skill，含 `shipgate-midscene`） |
 | `doctor` 报 `skill 与源不一致，需要重装：<名字>` | 已部署的 skill 与当前这份源内容对不上：被改过、拷了一半、缺文件。跑 `shipgate install` 重装。只差换行符不会报这一条；成片地报、而重装后换一份代码再查又全报，是 0.5.0 及更早版本体检的误报，见 `agent-fleet-ops` skill 的 `references/failure-casebook.md` FC-18 |
 | `doctor` 报 `RULE_BLOCK_TRUNCATED`（托管区块超出 agent 的读取上限） | 规则文件太大、区块排在了 agent 读不到的位置：按输出的「处理：」一行跑 `fit-rule-file.mjs --agent <id>`（先看计划，确认后加 `--apply`），再跑 `shipgate doctor` |
 | `doctor` 的「过时落点」小节还有目录 | 旧版写错位置、agent 不读的残留：`shipgate install --prune` 停用（只删 manifest 记过且没被动过的）；被指名留下的条目由你决定 |
 | 跑完 `dev-host-init` 后 `doctor` 报 `RULE_BLOCK_TRUNCATED` | 重渲染会把 `GEMINI.md` 整份重写。新版渲染器收尾时自动「拆分 → 写回托管区块」，输出里应有 `[拆分]`/`[OK]` 与 `[恢复]`；看到 `[WARN]` 就按它给的命令手跑 |
 | `cbh` 克隆超时 | 跑 `shipgate engines install cbh`（自动切国内镜像）或设 `SHIPGATE_GITHUB_MIRROR` |
 | Midscene 安装慢/卡住或缺失 | 先跑 `shipgate engines probe` 看择优策略，再 `shipgate engines install midscene`（自动 fallback）；`shipgate engines status --strict` 会因缺必选引擎返回退出码 3。模型环境变量未配只影响真实 AI 视觉断言，不影响部署 |
+| Midscene 模型未配置 / 视觉断言不可用 | 先跑 `shipgate midscene bridge --json` 看自动桥接来源；`shipgate midscene verify` 实测连通 + 图像理解 + 视觉定位；需要手工覆盖时才设 `MIDSCENE_MODEL_*` |
 | `quality` 报退出码 3 | 跑 `shipgate doctor` 与 `aislop doctor`，区分未安装与引擎不兼容 |
 | 旧 harness（如迁移到 Antigravity 的 `gemini`）报缺失 | 跑 `shipgate revoke gemini` 清理旧受管记录 |

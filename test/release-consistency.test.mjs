@@ -96,3 +96,9 @@ test('runConsistencyChecks：模板把技能数写成 32 时必须判红', () =>
     result.problems.join('\n'),
   );
 });
+
+test('check-release-consistency：新桥接模块与 midscene 命令纳入 npm 包白名单', () => {
+  const script = fs.readFileSync(SCRIPT, 'utf8');
+  assert.ok(script.includes('src/lib/midscene-bridge.mjs'), 'PACK_REQUIRED 应包含 src/lib/midscene-bridge.mjs');
+  assert.ok(script.includes('src/commands/midscene.mjs'), 'PACK_REQUIRED 应包含 src/commands/midscene.mjs');
+});

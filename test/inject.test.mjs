@@ -13,8 +13,8 @@ function tmpdir() {
 const block = renderBlock({ version: '0.1.0', min: 80 });
 
 test('渲染出的区块有 begin/end 标记且无时间戳', () => {
-  assert.equal(blockVersion(block), 'v5');
-  assert.match(block, /<!-- shipgate:begin v5 -->/);
+  assert.equal(blockVersion(block), 'v6');
+  assert.match(block, /<!-- shipgate:begin v6 -->/);
   assert.match(block, /<!-- shipgate:end -->/);
   assert.doesNotMatch(block, /\d{4}-\d{2}-\d{2}T/);
 });
@@ -39,6 +39,7 @@ test('区块纳入 Midscene 必选引擎、本地网络探测，且渲染字节 
   assert.match(block, /shipgate engines install midscene/);
   assert.match(block, /shipgate-midscene/);
   assert.match(block, /midscene-skills/);
+  assert.match(block, /shipgate midscene/);
   const bytes = Buffer.byteLength(renderBlock({ version: '0.0.0', min: 80 }));
   assert.ok(bytes <= 7044, `托管区块 ${bytes} 字节超过 7044 字节预算`);
 });

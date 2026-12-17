@@ -26,7 +26,7 @@ description: ShipGate 总入口。当用户要写代码、改代码、提交、�
 | "要做外部渗透 / 漏洞挖掘" | 先确认书面范围 → `shipgate security --scope <scope.md>` → `shipgate-security` |
 | "装一下 / 换个 agent / 升级 / 装引擎" | `shipgate-install` / `shipgate engines status` |
 | "为什么没生效 / 检查一下环境" | `shipgate doctor` |
-| "前后端联调 / 页面交互验收 / UI 视觉 E2E" | 走 `shipgate-midscene`（必选引擎 `Midscene`，命令 `midscene-web` / `midscene`；先 `shipgate engines probe` 再 `shipgate engines install midscene`） |
+| "前后端联调 / 页面交互验收 / UI 视觉 E2E" | 走 `shipgate-midscene`（必选引擎 `Midscene`）；零配置用 `shipgate midscene bridge\|verify` 自动桥接本机模型网关（密钥仅内存注入），或 `shipgate engines probe` → `shipgate engines install midscene` |
 
 ## 硬规则
 

@@ -79,7 +79,7 @@ shipgate doctor                             # verify skills, blocks, hard gates,
 
 | Safety Guarantee | How It Works |
 |---|---|
-| **Non-destructive inject** | Never overwrites your `CLAUDE.md`, `AGENTS.md`, or `GEMINI.md` — only updates `<!-- shipgate:begin v5 --> ... <!-- shipgate:end -->` |
+| **Non-destructive inject** | Never overwrites your `CLAUDE.md`, `AGENTS.md`, or `GEMINI.md` — only updates `<!-- shipgate:begin v6 --> ... <!-- shipgate:end -->` |
 | **Daily auto-backup** | Creates `*.shipgate-bak.<date>` before first edit; revert anytime via `shipgate rollback <id>` or `shipgate revoke <id>` |
 | **Idempotent & auditable** | Every skill is hash-verified against `.shipgate` manifest; `shipgate status --strict` fails on any drift |
 
@@ -143,6 +143,7 @@ ShipGate keeps **daily secure coding** and **authorized external red-teaming** c
 
 - **Upstream (no third-party source vendored into ShipGate)**: [`web-infra-dev/midscene`](https://github.com/web-infra-dev/midscene) (main project) and [`web-infra-dev/midscene-skills`](https://github.com/web-infra-dev/midscene-skills) (official lightweight Agent Skills, 6 skills including `browser` and `vitest-midscene-e2e`).
 - **Managed deployment**: the official skill repo is shallow-cloned to `~/.config/shipgate/engines/midscene-skills`, and `@midscene/web` (`midscene-web`) plus `@midscene/cli` (`midscene`) are installed globally via npm. Midscene ≥1.10 retired MCP, so ShipGate routes through **Skills + CLI** only. `shipgate install --yes` deploys it by default; `--skip-midscene` (or `SHIPGATE_SKIP_MIDSCENE=1`) skips it; offline installs warn without breaking harness deployment.
+- **Zero-config model bridge**: `shipgate midscene bridge|verify` auto-detects the model gateway your active coding agent already uses (`pi`, `dsh`, `opencode`, `codex`, `kimi`, `claude` custom gateway, or `OPENAI_*` / `DEEPSEEK_*`), derives `MIDSCENE_MODEL_FAMILY` from Midscene's official family rules when possible, and keeps API keys in memory only (injected into child `env`; never written to disk, logged, or printed in `--json`). `shipgate midscene verify` runs Midscene's built-in connectivity + image understanding + visual grounding check; `connect|act|assert|query|take_screenshot` pass through to `midscene-web`. `shipgate engines install midscene` also self-heals a global npm `puppeteer` hoisting conflict.
 - **Routing skill**: `shipgate-midscene` tells agents to read `~/.config/shipgate/engines/midscene-skills/skills/browser/SKILL.md` on demand and verify UI work with real-browser `act` / `assert` / `query` / `take_screenshot`.
 
 **Local network probe first**: every engine install/update runs a short concurrent probe (`shipgate engines probe`) across GitHub / npm / PyPI direct and China mirrors, picks the fastest healthy source, and keeps the full fallback chain (respecting proxy env vars without ever echoing their values).
@@ -152,6 +153,8 @@ shipgate engines probe                    # local network probe: GitHub / npm / 
 shipgate engines status [--strict]        # inspect aislop [required], midscene [required], cbh [optional] & upstream
 shipgate engines install midscene         # midscene-skills + @midscene/web & @midscene/cli (mirror fallback)
 shipgate engines update midscene          # update Midscene skills repo & CLI
+shipgate midscene bridge [--json]         # zero-config model gateway bridge diagnostics (keys never printed)
+shipgate midscene verify                  # connectivity + image understanding + visual grounding
 shipgate engines status                   # inspect aislop, cbh, 85 local skills, recon tools & upstream
 shipgate engines install cbh              # resilient clone (mirror fallback) + cbh CLI install
 shipgate engines update cbh               # sync upstream commits & upgrade cbh CLI
