@@ -24,16 +24,26 @@ export const DEFAULTS = {
   engines: {
     aislop: 'auto',
     cbh: 'auto',
+    midscene: 'auto',
     allowNpx: false,
     cbhSourceDir: null,
+    midsceneSkillsDir: null,
     githubMirrors: [],
+    npmRegistries: [],
+    pypiMirrors: [],
+  },
+  network: {
+    mode: 'auto',
+    probeTimeoutMs: 3000,
+    githubMirrors: [],
+    npmRegistries: [],
     pypiMirrors: [],
   },
   // Loop Engine：进程外续航。价格缺失时金额预算会被拒绝而不是猜。
   loop: { harness: null, fallbackHarness: 'claude', compactEvery: 10, roundTimeout: '30m', pricePerMTok: null },
 };
 
-const DEEP_KEYS = ['quality', 'spec', 'security', 'update', 'engines', 'loop', 'custom'];
+const DEEP_KEYS = ['quality', 'spec', 'security', 'update', 'engines', 'network', 'loop', 'custom'];
 
 export function mergeConfig(base, over) {
   const out = { ...base, ...over };
