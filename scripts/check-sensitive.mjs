@@ -7,14 +7,15 @@
  */
 import { scan } from '../src/lib/sensitive.mjs';
 
-const KNOWN = new Set(['--staged', '--all-history', '--json', '--help', '-h']);
+const KNOWN = new Set(['--staged', '--all-history', '--history', '--json', '--help', '-h']);
 
 function help() {
-  console.log(`用法：node scripts/check-sensitive.mjs [--staged|--all-history] [--json]
+  console.log(`用法：node scripts/check-sensitive.mjs [--staged|--all-history|--history] [--json]
 
   （默认）       扫 tracked + 未跟踪文件
   --staged      只扫 staged 变更（pre-commit 用）
   --all-history 扫全部提交的历史 blob
+  --history     同 --all-history（兼容简写）
   --json        机器可读输出
 
 退出码：0 干净 / 1 命中 / 2 用法错误
@@ -34,7 +35,7 @@ function main(argv) {
   }
 
   const result = scan({
-    mode: argv.includes('--all-history') ? 'history' : 'worktree',
+    mode: argv.includes('--all-history') || argv.includes('--history') ? 'history' : 'worktree',
     staged: argv.includes('--staged'),
   });
 
