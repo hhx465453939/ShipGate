@@ -13,7 +13,7 @@ import {
 import {
   MIDSCENE_REPO_URL,
   MIDSCENE_SKILLS_REPO_URL,
-  checkMidsceneModelEnv,
+  checkMidsceneModelState,
   checkMidsceneUpstream,
   checkNodeCompatForMidscene,
   detectBrowserBinary,
@@ -79,10 +79,22 @@ function printEngineStatus(ctx, { engines, cbhSource, recon, upstream, midsceneS
   } else {
     log.warn('  未探测到本机 Chrome / Chromium / Edge');
   }
-  if (midsceneEnv.model.configured) {
-    log.ok('  模型环境变量：已配置（4/4）');
+  const modelState = midsceneEnv.model;
+  if (modelState.mode === 'env') {
+    log.ok('  模型配置：已通过 MIDSCENE_MODEL_* 显式配置');
+  } else if (modelState.mode === 'bridge' && modelState.bridge) {
+    const bridge = modelState.bridge;
+    const family = bridge.modelFamily ?? 'openai-compat';
+    log.ok(
+      `  模型配置：自动桥接自 ${bridge.source}（model=${bridge.modelName}，family=${family}）→ 用 shipgate midscene <cmd> 免配置直调`,
+    );
+    if (bridge.visionCapable === false) {
+      log.warn('  当前桥接模型未声明图像输入，视觉断言可能不可用；请换用支持图像的模型或显式配置 MIDSCENE_MODEL_*');
+    }
   } else {
-    log.warn(`  模型环境变量缺失：${midsceneEnv.model.missing.join(', ')}（参见 shipgate-midscene skill）`);
+    log.warn(
+      `  模型配置：未检测到 MIDSCENE_MODEL_* 或本地智能体模型网关（缺失：${(modelState.missing ?? []).join(', ')}；详见 shipgate-midscene skill）`,
+    );
   }
   if (midsceneEnv.upstream?.ok && midsceneEnv.upstream.outdated) {
     log.warn('  Midscene 技能库上游有新提交 → shipgate engines update midscene');
@@ -203,6 +215,7 @@ function installOrUpdateMidscene(ctx, { upgrade = false, network = null } = {}) 
   const cli = installMidsceneCli({ cfg: ctx.cfg, network, upgrade });
   if (cli.ok) {
     log.ok(`Midscene CLI 已就绪（源：${cli.registry}）`);
+    if (cli.healedPuppeteer) log.ok('已自动修复全局 puppeteer 嵌套冲突');
   } else {
     ok = false;
     log.err(cli.error);
@@ -262,7 +275,7 @@ export async function enginesCommand(ctx) {
     const midsceneEnv = {
       node: checkNodeCompatForMidscene(),
       browser: detectBrowserBinary(),
-      model: checkMidsceneModelEnv(),
+      model: checkMidsceneModelState({ cfg: ctx.cfg, env: process.env }),
       upstream: await checkMidsceneUpstream({ cfg: ctx.cfg, force: Boolean(ctx.flags.force) }),
     };
     return printEngineStatus(ctx, { engines, cbhSource, recon, upstream, midsceneSource, midsceneEnv });

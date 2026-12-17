@@ -13,7 +13,7 @@ import { CBH_REPO_URL, checkCbhUpstream, installCbhCli, resolveCbhSource, syncCb
 import {
   MIDSCENE_REPO_URL,
   MIDSCENE_SKILLS_REPO_URL,
-  checkMidsceneModelEnv,
+  checkMidsceneModelState,
   checkMidsceneUpstream,
   checkNodeCompatForMidscene,
   detectBrowserBinary,
@@ -311,7 +311,7 @@ export async function doctor(ctx) {
   const midsceneEnv = {
     node: checkNodeCompatForMidscene(),
     browser: detectBrowserBinary(),
-    model: checkMidsceneModelEnv(),
+    model: checkMidsceneModelState({ cfg: ctx.cfg, env: process.env }),
   };
   const rows = [];
 
@@ -362,10 +362,22 @@ export async function doctor(ctx) {
   } else {
     log.warn('未探测到本机 Chrome / Chromium / Edge（Midscene 安装时会回退下载 Chromium 或使用镜像）');
   }
-  if (midsceneEnv.model.configured) {
-    log.ok('Midscene 模型环境变量：已配置（4/4）');
+  const modelState = midsceneEnv.model;
+  if (modelState.mode === 'env') {
+    log.ok('Midscene 模型配置：已通过 MIDSCENE_MODEL_* 显式配置');
+  } else if (modelState.mode === 'bridge' && modelState.bridge) {
+    const bridge = modelState.bridge;
+    const family = bridge.modelFamily ?? 'openai-compat';
+    log.ok(
+      `Midscene 模型配置：自动桥接自 ${bridge.source}（model=${bridge.modelName}，family=${family}）→ 用 shipgate midscene <cmd> 免配置直调`,
+    );
+    if (bridge.visionCapable === false) {
+      log.warn('当前桥接模型未声明图像输入，视觉断言可能不可用；请换用支持图像的模型或显式配置 MIDSCENE_MODEL_*');
+    }
   } else {
-    log.warn(`Midscene 模型环境变量缺失：${midsceneEnv.model.missing.join(', ')}（不打印值；配置说明见 shipgate-midscene skill）`);
+    log.warn(
+      `Midscene 模型配置：未检测到 MIDSCENE_MODEL_* 或本地智能体模型网关（缺失：${(modelState.missing ?? []).join(', ')}；详见 shipgate-midscene skill）`,
+    );
   }
   const midsceneUpstream = await checkMidsceneUpstream({ cfg: ctx.cfg });
   if (midsceneUpstream?.ok && midsceneUpstream.outdated) {
@@ -527,6 +539,7 @@ async function deployMidscene(ctx, getNetwork) {
     const cli = installMidsceneCli({ cfg: ctx.cfg, network });
     if (cli.ok) {
       log.ok(`Midscene CLI 已就绪（源：${cli.registry}）`);
+      if (cli.healedPuppeteer) log.ok('已自动修复全局 puppeteer 嵌套冲突');
     } else {
       ok = false;
       log.warn(`Midscene CLI 部署未完成：${cli.error}`);

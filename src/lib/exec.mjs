@@ -74,6 +74,35 @@ export function run(cmd, args = [], { timeout = 600_000, cwd, env } = {}) {
   };
 }
 
+export function runInherited(cmd, args = [], { timeout = 600_000, cwd, env } = {}) {
+  if (
+    process.platform === 'win32' &&
+    !/[\\/]/.test(cmd) &&
+    !/\.(exe|cmd|bat|com)$/i.test(cmd)
+  ) {
+    const resolved = which(cmd);
+    if (resolved && /\.(cmd|bat)$/i.test(resolved)) cmd = resolved;
+  }
+  const options = {
+    stdio: 'inherit',
+    timeout,
+    cwd,
+    env: env ?? process.env,
+  };
+  const isCmdShim = process.platform === 'win32' && /\.(cmd|bat)$/i.test(cmd);
+  const result = isCmdShim
+    ? spawnSync(process.env.ComSpec ?? 'cmd.exe', ['/d', '/s', '/c', `"${cmdShimInvocation(cmd, args)}"`], {
+        ...options,
+        windowsVerbatimArguments: true,
+      })
+    : spawnSync(cmd, args, options);
+  return {
+    ok: result.status === 0,
+    code: result.status ?? -1,
+    error: result.error ?? null,
+  };
+}
+
 /**
  * `args = null` means "this tool has no version switch". cbh's argparse accepts
  * only subcommands, so probing `--version` just prints a usage error — the

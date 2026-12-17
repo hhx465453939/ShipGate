@@ -241,3 +241,55 @@ test('checkMidsceneUpstream：离线不抛栈；检测到新提交报 outdated',
   assert.equal(updated.outdated, true);
   assert.equal(updated.updateCommand, 'shipgate engines update midscene');
 });
+
+test('installMidsceneCli：midscene --version 报 puppeteer 缺失时自动安装并复测成功', () => {
+  const calls = [];
+  let versionCalls = 0;
+  const res = installMidsceneCli({
+    env: {},
+    whichFn: (b) =>
+      b === 'npm' ? '/usr/bin/npm' : b === 'midscene' ? '/usr/bin/midscene' : b === 'chromium' ? '/usr/bin/chromium' : null,
+    existsFn: () => false,
+    runFn: (cmd, args, opts) => {
+      calls.push({ cmd, args, env: opts.env });
+      if (cmd === '/usr/bin/midscene') {
+        versionCalls += 1;
+        if (versionCalls === 1) {
+          return {
+            ok: false,
+            code: 1,
+            stdout: '',
+            stderr: "Error: Cannot find module 'puppeteer'\nRequire stack:\n- demo",
+          };
+        }
+        return { ok: true, code: 0, stdout: '1.20.1\n', stderr: '' };
+      }
+      return { ok: true, code: 0, stdout: '', stderr: '' };
+    },
+  });
+  assert.equal(res.ok, true);
+  assert.equal(res.healedPuppeteer, true);
+  assert.equal(versionCalls, 2);
+  const heal = calls.find((call) => call.cmd === '/usr/bin/npm' && call.args.includes('puppeteer'));
+  assert.ok(heal, '应触发 npm i -g puppeteer');
+  assert.equal(heal.args[heal.args.indexOf('--registry') + 1], 'https://registry.npmjs.org');
+  assert.equal(heal.env.PUPPETEER_SKIP_DOWNLOAD, 'true');
+});
+
+test('installMidsceneCli：midscene --version 直接通过时不安装 puppeteer', () => {
+  const calls = [];
+  const res = installMidsceneCli({
+    env: {},
+    whichFn: (b) =>
+      b === 'npm' ? '/usr/bin/npm' : b === 'midscene' ? '/usr/bin/midscene' : b === 'chromium' ? '/usr/bin/chromium' : null,
+    existsFn: () => false,
+    runFn: (cmd, args, opts) => {
+      calls.push({ cmd, args, env: opts.env });
+      if (cmd === '/usr/bin/midscene') return { ok: true, code: 0, stdout: '1.20.1\n', stderr: '' };
+      return { ok: true, code: 0, stdout: '', stderr: '' };
+    },
+  });
+  assert.equal(res.ok, true);
+  assert.equal(res.healedPuppeteer, false);
+  assert.equal(calls.some((call) => call.args.includes('puppeteer')), false);
+});

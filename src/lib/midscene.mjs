@@ -5,6 +5,7 @@ import { stateDir } from './state.mjs';
 import { cacheDir } from './state.mjs';
 import { exists, readIfExists, today, writeText } from './fsx.mjs';
 import { run, which } from './exec.mjs';
+import { resolveMidsceneModelConfig, sanitizeBridgeResult } from './midscene-bridge.mjs';
 import {
   DEFAULT_CHROME_DOWNLOAD_MIRROR,
   orderGithubCandidates,
@@ -144,6 +145,28 @@ export function checkMidsceneModelEnv(env = process.env) {
   return { configured: missing.length === 0, present, missing };
 }
 
+export function checkMidsceneModelState({
+  cfg = {},
+  env = process.env,
+  home = HOME,
+  existsFn = exists,
+  readFn = readIfExists,
+} = {}) {
+  const envState = checkMidsceneModelEnv(env);
+  if (envState.configured) return { ...envState, mode: 'env', bridged: false };
+  const resolved = resolveMidsceneModelConfig({ cfg, env, home, existsFn, readFn });
+  if (resolved.ok) {
+    return {
+      ...envState,
+      configured: true,
+      bridged: true,
+      mode: 'bridge',
+      bridge: sanitizeBridgeResult(resolved),
+    };
+  }
+  return { ...envState, configured: false, bridged: false, mode: 'missing' };
+}
+
 export function syncMidsceneSkills({
   cfg = {},
   network = null,
@@ -242,6 +265,7 @@ export function installMidsceneCli({
       skippedBrowserDownload: false,
       browser: { found: false, path: null, kind: null },
       attempts: [],
+      healedPuppeteer: false,
       error: '未找到 npm，无法安装 Midscene CLI',
     };
   }
@@ -271,7 +295,36 @@ export function installMidsceneCli({
     }
     const res = runFn(npmBin, ['i', '-g', ...packages, '--registry', registry], { timeout, env: installEnv });
     if (res.ok) {
-      return { ok: true, packages, registry, skippedBrowserDownload, browser, attempts };
+      const midsceneBin = whichFn('midscene');
+      if (!midsceneBin) {
+        return { ok: true, packages, registry, skippedBrowserDownload, browser, attempts, healedPuppeteer: false };
+      }
+      const smoke = runFn(midsceneBin, ['--version'], { timeout: 20_000, env: installEnv });
+      if (smoke.ok) {
+        return { ok: true, packages, registry, skippedBrowserDownload, browser, attempts, healedPuppeteer: false };
+      }
+      const smokeText = `${smoke.stderr ?? ''}${smoke.stdout ?? ''}`;
+      if (/Cannot find module ['"]puppeteer['"]/i.test(smokeText)) {
+        const heal = runFn(npmBin, ['i', '-g', 'puppeteer', '--registry', registry], { timeout, env: installEnv });
+        if (heal.ok) {
+          const retest = runFn(midsceneBin, ['--version'], { timeout: 20_000, env: installEnv });
+          if (retest.ok) {
+            return { ok: true, packages, registry, skippedBrowserDownload, browser, attempts, healedPuppeteer: true };
+          }
+          attempts.push({
+            registry,
+            error: `puppeteer 自愈后冒烟仍失败：${firstLine(retest.stderr || retest.stdout || `exit ${retest.code}`)}`,
+          });
+          continue;
+        }
+        attempts.push({
+          registry,
+          error: `puppeteer 自愈失败：${firstLine(heal.stderr || heal.stdout || `exit ${heal.code}`)}`,
+        });
+        continue;
+      }
+      attempts.push({ registry, error: `midscene --version 冒烟失败：${firstLine(smokeText || `exit ${smoke.code}`)}` });
+      continue;
     }
     attempts.push({ registry, error: firstLine(res.stderr || res.stdout || `exit ${res.code}`) });
   }
@@ -282,6 +335,7 @@ export function installMidsceneCli({
     skippedBrowserDownload,
     browser,
     attempts,
+    healedPuppeteer: false,
     error: `Midscene CLI 安装失败（已尝试 ${attempts.length} 个 npm 源）`,
   };
 }

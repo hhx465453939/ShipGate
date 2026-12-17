@@ -9,6 +9,7 @@ import { contextCommand } from './commands/context.mjs';
 import { factsCommand } from './commands/facts.mjs';
 import { statsCommand } from './commands/stats.mjs';
 import { enginesCommand } from './commands/engines.mjs';
+import { midsceneCommand } from './commands/midscene.mjs';
 
 const COMMANDS = {
   doctor,
@@ -20,6 +21,7 @@ const COMMANDS = {
   rollback,
   update,
   engines: enginesCommand,
+  midscene: midsceneCommand,
   policy: policyCommand,
   loop: loopCommand,
   context: contextCommand,
@@ -82,6 +84,14 @@ ${c.bold('引擎管理（aislop / Midscene 必选 · Claude-BugHunter 可选）'
   shipgate engines install cbh        预装 Claude-BugHunter 源码与 cbh CLI（自动走 GitHub + 国内镜像 fallback）
   shipgate engines update midscene|cbh|aislop|all
 
+${c.bold('Midscene 零配置桥接（自动复用本机智能体模型网关，密钥仅内存注入）')}
+  shipgate midscene                    查看桥接命令帮助
+  shipgate midscene bridge [--from <source>] [--model <m>] [--family <f>] [--json]
+  shipgate midscene verify             直调 midscene model verify（连通 + 图像理解 + 视觉定位）
+  shipgate midscene web <args...>      同步透传到 midscene-web（--help 也透传）
+  shipgate midscene cli <args...>      同步透传到 midscene
+  shipgate midscene <connect|act|assert|query|take_screenshot|close> <args...>
+
 ${c.bold('四道闸')}
   shipgate spec check [dir]           契约闸（tasks/CHG-*/ 三件套）
   shipgate quality [dir] [--min 80] [--changes|--staged] [--base <ref>]
@@ -117,14 +127,29 @@ ${c.bold('文档')}     https://github.com/hhx465453939/ShipGate`);
 }
 
 export async function main(argv) {
+  if (argv[0] === 'midscene') {
+    const ctx = {
+      cwd: process.cwd(),
+      cfg: loadConfig(process.cwd()),
+      flags: {},
+      args: [],
+      rawArgs: argv.slice(1),
+    };
+    const code = await midsceneCommand(ctx);
+    return typeof code === 'number' ? code : 0;
+  }
   const { flags, args } = parseArgs(argv);
   const name = args.shift();
 
-  if (!name || flags.help || name === 'help') return help();
+  if (!name && (flags.version || flags.v)) {
+    log.plain(VERSION);
+    return 0;
+  }
   if (name === '--version' || name === '-v') {
     log.plain(VERSION);
     return 0;
   }
+  if (!name || flags.help || name === 'help') return help();
 
   const command = COMMANDS[name];
   if (!command) {
