@@ -9,7 +9,7 @@
 <br />
 <br />
 
-**One zero-dependency CLI to deploy 32 engineering skills, 4 deterministic gates, process-level hard gates, resilient engine management, and an out-of-process overnight loop runner across every coding agent you use.**
+**One zero-dependency CLI to deploy 33 engineering skills, 4 deterministic gates, process-level hard gates, resilient engine management (including Midscene visual E2E & local network detection), and an out-of-process overnight loop runner across every coding agent you use.**
 
 <p>
   <strong>English</strong> &nbsp;·&nbsp; <a href="./README.zh-CN.md">简体中文</a>
@@ -27,10 +27,10 @@
 <p>
   <a href="#agent-first-deployment">Quick Start</a> &nbsp;/&nbsp;
   <a href="#the-four-gates">Four Gates</a> &nbsp;/&nbsp;
-  <a href="#dual-mode-security--resilient-engine-management">Security &amp; cbh</a> &nbsp;/&nbsp;
+  <a href="#dual-mode-security-midscene--resilient-engine-management">Security, Midscene &amp; engines</a> &nbsp;/&nbsp;
   <a href="#harness-matrix--gate-tiering">16 Harnesses</a> &nbsp;/&nbsp;
   <a href="#out-of-process-overnight-loop--context-memory">Loop Engine</a> &nbsp;/&nbsp;
-  <a href="#32-full-lifecycle-engineering-skills">32 Skills</a>
+  <a href="#33-full-lifecycle-engineering-skills">33 Skills</a>
 </p>
 
 </div>
@@ -65,7 +65,7 @@ Read https://github.com/hhx465453939/ShipGate and deploy ShipGate to this machin
 1. Run `npx shipgate-cli install --dry-run` first and show me the exact paths it will touch.
 2. After I confirm, install globally (`npm i -g shipgate-cli`) and run:
    `shipgate install --yes --hooks --with-cbh`
-   (Note: `shipgate engines install cbh` automatically falls back across GitHub & China mirrors plus PyPI mirrors; override if needed with `SHIPGATE_GITHUB_MIRROR=https://ghfast.top/`.)
+   (Note: `install --yes` also deploys the required **Midscene** engine by default — local network probe first, then `web-infra-dev/midscene-skills` + `@midscene/web` & `@midscene/cli`; pass `--skip-midscene` to opt out. `shipgate engines install cbh` falls back across GitHub & China mirrors plus PyPI mirrors; override if needed with `SHIPGATE_GITHUB_MIRROR=https://ghfast.top/`.)
 3. Run `shipgate doctor` and `shipgate engines status`, then report installed harnesses, skill counts, hook status, and any gaps.
 ```
 
@@ -79,7 +79,7 @@ shipgate doctor                             # verify skills, blocks, hard gates,
 
 | Safety Guarantee | How It Works |
 |---|---|
-| **Non-destructive inject** | Never overwrites your `CLAUDE.md`, `AGENTS.md`, or `GEMINI.md` — only updates `<!-- shipgate:begin v4 --> ... <!-- shipgate:end -->` |
+| **Non-destructive inject** | Never overwrites your `CLAUDE.md`, `AGENTS.md`, or `GEMINI.md` — only updates `<!-- shipgate:begin v5 --> ... <!-- shipgate:end -->` |
 | **Daily auto-backup** | Creates `*.shipgate-bak.<date>` before first edit; revert anytime via `shipgate rollback <id>` or `shipgate revoke <id>` |
 | **Idempotent & auditable** | Every skill is hash-verified against `.shipgate` manifest; `shipgate status --strict` fails on any drift |
 
@@ -106,7 +106,7 @@ shipgate quality src --min 90 --json      # machine-readable Verdict
 
 ---
 
-## Dual-Mode Security & Resilient Engine Management
+## Dual-Mode Security, Midscene & Resilient Engine Management
 
 ShipGate keeps **daily secure coding** and **authorized external red-teaming** cleanly separated:
 
@@ -139,11 +139,23 @@ ShipGate keeps **daily secure coding** and **authorized external red-teaming** c
 </tr>
 </table>
 
+### Midscene (Required) — Visual E2E for Full-Stack Work
+
+- **Upstream (no third-party source vendored into ShipGate)**: [`web-infra-dev/midscene`](https://github.com/web-infra-dev/midscene) (main project) and [`web-infra-dev/midscene-skills`](https://github.com/web-infra-dev/midscene-skills) (official lightweight Agent Skills, 6 skills including `browser` and `vitest-midscene-e2e`).
+- **Managed deployment**: the official skill repo is shallow-cloned to `~/.config/shipgate/engines/midscene-skills`, and `@midscene/web` (`midscene-web`) plus `@midscene/cli` (`midscene`) are installed globally via npm. Midscene ≥1.10 retired MCP, so ShipGate routes through **Skills + CLI** only. `shipgate install --yes` deploys it by default; `--skip-midscene` (or `SHIPGATE_SKIP_MIDSCENE=1`) skips it; offline installs warn without breaking harness deployment.
+- **Routing skill**: `shipgate-midscene` tells agents to read `~/.config/shipgate/engines/midscene-skills/skills/browser/SKILL.md` on demand and verify UI work with real-browser `act` / `assert` / `query` / `take_screenshot`.
+
+**Local network probe first**: every engine install/update runs a short concurrent probe (`shipgate engines probe`) across GitHub / npm / PyPI direct and China mirrors, picks the fastest healthy source, and keeps the full fallback chain (respecting proxy env vars without ever echoing their values).
+
 ```bash
+shipgate engines probe                    # local network probe: GitHub / npm / PyPI direct vs mirrors
+shipgate engines status [--strict]        # inspect aislop [required], midscene [required], cbh [optional] & upstream
+shipgate engines install midscene         # midscene-skills + @midscene/web & @midscene/cli (mirror fallback)
+shipgate engines update midscene          # update Midscene skills repo & CLI
 shipgate engines status                   # inspect aislop, cbh, 85 local skills, recon tools & upstream
 shipgate engines install cbh              # resilient clone (mirror fallback) + cbh CLI install
 shipgate engines update cbh               # sync upstream commits & upgrade cbh CLI
-shipgate engines update all               # update both aislop and cbh
+shipgate engines update all               # update all engines (aislop, midscene, cbh)
 ```
 
 ---
@@ -204,16 +216,16 @@ shipgate stats                             # token & injection-byte p50-p95 repo
 
 ---
 
-## 32 Full-Lifecycle Engineering Skills
+## 33 Full-Lifecycle Engineering Skills
 
 <details>
-<summary><strong>Expand all 32 bundled skills by lifecycle stage</strong></summary>
+<summary><strong>Expand all 33 bundled skills by lifecycle stage</strong></summary>
 
 | Stage | Skills |
 |---|---|
 | **Discovery & Spec** | `intent-grill` · `prd` · `project-health-audit` · `ai-spec` · `shipgate-spec` |
 | **Implementation** | `goal-driven-development` · `ralph` · `ralph-yolo` · `loop-engineer` · `api-first-modular` · `codebase-context` |
-| **Debugging** | `code-debugger` · `debug-ui` · `dev-env-scan` |
+| **Debugging** | `code-debugger` · `debug-ui` · `shipgate-midscene` · `dev-env-scan` |
 | **Quality & Security** | `code-review` · `security-audit` · `ux-experience-audit` · `shipgate-quality` · `shipgate-security` |
 | **Overnight & Memory** | `loop-runner` · `shipgate-context-compact` · `subagent-contract` · `overnight-playbook` |
 | **Release & Ops** | `iteration-manager` · `nodejs-npm-auto-release` · `gh-actions-architect` · `fork-sync` · `dev-host-init` · `agent-fleet-ops` · `discover-skill-opportunities` · `shipgate` · `shipgate-install` |
@@ -230,12 +242,18 @@ shipgate stats                             # token & injection-byte p50-p95 repo
 
 ```bash
 npm test                                   # full node:test suite
-npm run skillpack:check                    # verify all 32 skills + 24 commands frontmatter
+npm run skillpack:check                    # verify all 33 skills + 24 commands frontmatter
 npm run sensitive:check                    # public-repo zero-leak check
 node bin/shipgate.mjs spec check           # verify CHG contract integrity
 node bin/shipgate.mjs quality --changes    # run aislop quality gate
 node bin/shipgate.mjs security --changes   # run local static security gate
 ```
+
+### CI/CD & Release
+
+- `ci.yml` runs on every push/PR across Node 20 / 22 / 24: `node scripts/check-sensitive.mjs`, `node --test "test/*.test.mjs"`, a clean-HOME isolated test pass, `node scripts/migrate-skillpack.mjs --check`, `node scripts/check-release-consistency.mjs`, `node bin/shipgate.mjs spec check`, and `npm pack --dry-run`; a separate `quality` job installs `aislop@0.23.0` and runs `shipgate quality .` plus `shipgate security .`.
+- `release.yml` verifies the same gates on a `v*` tag, then publishes `shipgate-cli` through **npm OIDC Trusted Publishing** (no long-lived npm token).
+- Run the same preflight locally before tagging: `npm run release:check`.
 
 ---
 

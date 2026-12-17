@@ -33,7 +33,7 @@
 
 ### 引擎共享，指导分发
 
-`aislop` / `cbh` 是**进程级依赖**：装在 PATH 上一次，所有内置 harness 的 shell 工具都能调。ShipGate 不需要也不应该给每个 harness 装一份引擎。
+`aislop` / `midscene` / `cbh` 是**进程级依赖**：装在 PATH 上一次，所有内置 harness 的 shell 工具都能调。ShipGate 不需要也不应该给每个 harness 装一份引擎。安装/更新前统一先跑 `shipgate engines probe` 做本地网络探测（直连 vs 国内镜像择优，保留全量 fallback）；`shipgate engines status --strict` 对必选引擎（`aislop`、`midscene`）做硬门禁（exit 3）。
 
 按 harness 分发的是**闸用法 skill**（`shipgate-quality` / `shipgate-security`）：每个 harness 的 skills 根各一份，内容相同。所以多 agent 环境下的验收是两件事：
 
@@ -45,7 +45,7 @@
 ZCode 是高频使用的高智能体，已正式纳入内置软约束 harness（不安装硬门控扩展）：
 
 - 探测：`~/.zcode`
-- 分发：`~/.zcode/skills`（32 个 skill）+ `~/.zcode/commands`（24 个命令）+ `~/.zcode/AGENTS.md`（ShipGate 托管区块）
+- 分发：`~/.zcode/skills`（33 个 skill）+ `~/.zcode/commands`（24 个命令）+ `~/.zcode/AGENTS.md`（ShipGate 托管区块）
 
 ### 后接入的 7 个 agent：落点怎么选
 
@@ -144,7 +144,7 @@ node <skills 根>/agent-fleet-ops/scripts/fit-rule-file.mjs --agent antigravity 
 
 | 资产 | 源目录 | 目标 |
 |---|---|---|
-| skills | `skills/<name>/SKILL.md`（32 个） | `<harness>/skills/<name>/` |
+| skills | `skills/<name>/SKILL.md`（33 个） | `<harness>/skills/<name>/` |
 | commands | `commands/*.md`（24 个） | `<harness>/commands/` 或 prompts / workflows 目录（claude、pi、antigravity、zcode） |
 | agents | `agents/*.md`（2 个） | `<harness>/agents/`（仅 claude） |
 | 注入 | `templates/agents-snippet.md` | `<harness>` 入口文档的托管区块 |
@@ -302,7 +302,7 @@ skills 根是**共用**资源：`~/.agents/skills` 是 `~/.claude/skills` 的链
 
 ### 约定 3：分发物在出厂前就校验
 
-`node scripts/migrate-skillpack.mjs --check` 与单测同时校验 32 个 skill 的 `name` / `description` 取值，所以超规内容在 CI 就红，不会等 pi 启动才告警。
+`node scripts/migrate-skillpack.mjs --check` 与单测同时校验 33 个 skill 的 `name` / `description` 取值，所以超规内容在 CI 就红，不会等 pi 启动才告警。
 
 ### 边界：agent-config-bridge 不写 skills 根
 

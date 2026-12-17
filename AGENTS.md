@@ -6,7 +6,7 @@
 
 ShipGate = 代码出厂前的闸链。四道闸：`spec`（契约）、`quality`（AI slop）、`security`（授权范围内的安全审计）、`ship`（把 skills/注入/硬门控装到各个 harness）。
 
-目录地图：`bin/` CLI 入口 · `src/gates/` 闸判据 · `src/loop/` 进程外续航与记忆层 · `src/harness/` 适配 · `src/inject/` 托管区块 · `src/lib/` 零依赖工具 · `skills/` 随包分发的 32 个 skill · `commands/` 24 个 slash command · `agents/` 2 个 subagent · `assets/gates/` vendored 硬门控 · `scripts/migrate-skillpack.mjs` 技能包迁移 · `docs/` · `test/`。
+目录地图：`bin/` CLI 入口 · `src/gates/` 闸判据 · `src/loop/` 进程外续航与记忆层 · `src/harness/` 适配 · `src/inject/` 托管区块 · `src/lib/` 零依赖工具 · `skills/` 随包分发的 33 个 skill · `commands/` 24 个 slash command · `agents/` 2 个 subagent · `assets/gates/` vendored 硬门控 · `scripts/migrate-skillpack.mjs` 技能包迁移 · `docs/` · `test/`。
 
 多 agent 装了什么、配置在哪、怎么验证「真读到了」：见 `skills/agent-fleet-ops`（本机档案在它的 `references/host-profile.md`）。
 
@@ -18,6 +18,7 @@ ShipGate = 代码出厂前的闸链。四道闸：`spec`（契约）、`quality`
    ```bash
    node --test test/*.test.mjs
    node scripts/migrate-skillpack.mjs --check
+   node scripts/check-release-consistency.mjs
    node scripts/check-sensitive.mjs
    node bin/shipgate.mjs spec check
    ```
@@ -67,4 +68,5 @@ type: feat | fix | docs | refactor | test | chore
 - 不要把 `scoreable=false` 判成通过。
 - 不要为了过闸调低阈值、删测试、加批量豁免。
 - 不要把第三方的 85 个 hunt-* skill 复制进本仓库（体积与迭代频率都不合）。
+- 不要把 Midscene 或 midscene-skills 的源码复制进本仓库（只内嵌链接、网络探测与托管克隆逻辑）。
 - 不要在没读契约的情况下改 `src/gates/` 的判定逻辑。

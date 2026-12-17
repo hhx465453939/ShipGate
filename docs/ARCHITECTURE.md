@@ -8,7 +8,7 @@ bin/shipgate.mjs ─► src/cli.mjs（解析 argv、加载配置、分发）
         ┌───────────────┼────────────────┬──────────────────┐
         ▼               ▼                ▼                  ▼
    src/gates/*     src/harness/*    src/inject/*       src/lib/*
-   判断过不过       知道装到哪        幂等写注入          fsx/exec/cfg/state/skills/update
+   判断过不过       知道装到哪        幂等写注入          fsx/exec/cfg/state/skills/update/network/midscene
 ```
 
 ## 1. 闸层（`src/gates/`）
@@ -39,9 +39,14 @@ bin/shipgate.mjs ─► src/cli.mjs（解析 argv、加载配置、分发）
 
 ## 3.5 技能包
 
-`skills/` 是随包分发的 32 个开发 skill（27 个全周期与运维 + 5 个闸用法），`commands/` 24 个 slash command，`agents/` 2 个 subagent。安装时按 harness 能力落到对应目录（见 `docs/HARNESS.md`），清单从磁盘扫描而来，新增 skill 不需要改代码。
+`skills/` 是随包分发的 33 个开发 skill（27 个全周期与运维 + 6 个闸用法与 Midscene 路由），`commands/` 24 个 slash command，`agents/` 2 个 subagent。安装时按 harness 能力落到对应目录（见 `docs/HARNESS.md`），清单从磁盘扫描而来，新增 skill 不需要改代码。
 
 自定义 harness 从 `~/.config/shipgate/config.json` 的 `custom` 读取，不改代码就能接新 agent。
+
+## 3.6 引擎与网络探测（`src/lib/network.mjs` / `src/lib/midscene.mjs`）
+
+- `network.mjs`：本地网络前置探测。并发探测 GitHub / npm / PyPI 的直连与国内镜像，按实测延迟给出 `direct` / `mirror` / `offline` 策略与主源，同时保留全量 fallback 候选链；只感知代理环境变量名，绝不回显含凭据的 URL。`cbh`、`midscene`、`aislop` 的安装/更新与 `shipgate engines probe` 共用同一套探测与排序结果。
+- `midscene.mjs`：Midscene 必选引擎管理。托管浅克隆官方轻量技能库 `web-infra-dev/midscene-skills` 到 `~/.config/shipgate/engines/midscene-skills`（临时目录原子切换，脏目录拒绝覆盖），通过 npm 全局安装 `@midscene/web` 与 `@midscene/cli`，并做 Node 版本兼容、本机浏览器探测、模型环境变量存在性检查（不回显值）与日级上游更新提醒。ShipGate 仓库不搬运 Midscene / midscene-skills 源码。
 
 ## 3. 渲染层（`src/inject/`）
 
@@ -58,6 +63,8 @@ bin/shipgate.mjs ─► src/cli.mjs（解析 argv、加载配置、分发）
 | `~/.config/shipgate/config.json` | 全局配置（harness 列表、阈值、自动更新） |
 | `~/.config/shipgate/manifest.json` | 受管状态（每 harness 的 skills hash、注入版本、安装时间） |
 | `~/.cache/shipgate/last-update-check` | 每日一次更新检查的日期戳 |
+| `~/.cache/shipgate/last-midscene-update-check.json` | Midscene 技能库上游更新检查缓存 |
+| `~/.config/shipgate/engines/midscene-skills` | 托管的官方 Midscene Agent Skills（`web-infra-dev/midscene-skills` 浅克隆） |
 | `<repo>/.shipgate/config.json` | 项目级覆盖（阈值、spec 目录、scope） |
 
 ## 零依赖

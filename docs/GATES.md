@@ -27,11 +27,21 @@ code 3 有两种含义，先分清再动手：
 
 ```bash
 shipgate doctor            # 引擎节：绝对路径 + 版本 +「bin 目录不在 PATH」告警
+shipgate engines probe                    # 本地网络前置探测（GitHub / npm / PyPI 直连 vs 国内镜像）
+shipgate engines status --strict          # 必选引擎硬门禁：缺 aislop 或 midscene → 退出码 3
 which aislop && aislop doctor          # Formatting/Linting/Code Quality/AI Slop 全 ready
 which cbh && cbh --help                # cbh 无 --version，只能看子命令
 ```
 
 引擎是**进程级共享**的：装在 PATH 上一次，所有 harness 的 shell 工具都能调；只有**闸用法 skill** 是按 harness 分发的。
+
+### 必选引擎与视觉 E2E 路由（不新增第五道闸）
+
+- **`aislop`**（必选）：`quality` 闸与本地安全规则引擎。
+- **`Midscene`**（必选）：前后端联调与 UI 视觉 E2E 路由引擎，**不改变四道闸格局**。`shipgate install` 默认自动部署（本地网络探测 → 托管 `web-infra-dev/midscene-skills` → 安装 `@midscene/web` 与 `@midscene/cli`），`--skip-midscene` 可跳过；离线时告警但不阻断 harness 分发。`shipgate doctor` / `shipgate gates` / `shipgate engines status` 会把 `midscene` 标为 `[必选]` 并展示 CLI、技能库、Node 兼容、浏览器与模型变量状态。路由技能为 `shipgate-midscene`（上游：`https://github.com/web-infra-dev/midscene`、`https://github.com/web-infra-dev/midscene-skills`）。
+- **`cbh`**（可选）：授权外打渗透专项模式使用。
+- `shipgate engines status --strict` 在 `aislop` 缺失或 `midscene`（`midscene-web` + `midscene` CLI + 本地技能库）未就绪时返回退出码 `3`；`shipgate engines install midscene` / `update midscene` 任一步失败返回 `1`。
+- 所有引擎安装/更新前都会先跑本地网络探测（`shipgate engines probe`），在直连与国内镜像之间择优并保留全量兜底链。
 
 ## spec 闸细节
 
@@ -105,6 +115,7 @@ which cbh && cbh --help                # cbh 无 --version，只能看子命令
 | 立项 / 改需求 | `ai-spec`、`prd`、`intent-grill` | 写完后 `shipgate spec check` |
 | 写代码 | `goal-driven-development`、`ralph` | 每次编辑后 `shipgate quality` |
 | 调试 | `code-debugger`、`debug-ui` | 修完 `shipgate quality` |
+| 前后端联调 / 视觉 E2E | `shipgate-midscene`（`midscene-web` / `midscene`） | 真浏览器 `act`/`assert` 实测 + `shipgate quality` |
 | 审查 | `code-review`、`security-audit` | `shipgate quality` + `shipgate security --scope` |
 | 发布 | `nodejs-npm-auto-release`、`gh-actions-architect` | 提交前两道闸都要绿 |
 
@@ -118,4 +129,3 @@ which cbh && cbh --help                # cbh 无 --version，只能看子命令
 | 拦截方式 | 进程级：直接拦下命令 | 退出码：判不通过，交给人/agent 修 |
 | 覆盖 harness | pi / dsh（有 hook 面） | 全部 |
 | 策略来源 | `shipgate policy` | `shipgate quality --min` 等 |
-

@@ -9,7 +9,7 @@
 <br />
 <br />
 
-**一个零运行时依赖的 CLI，把 32 个全周期开发 skill、4 道确定性出厂闸、进程级硬门控、稳健引擎托管与进程外彻夜续航引擎，一次部署到你正在使用的每一个编码智能体。**
+**一个零运行时依赖的 CLI，把 33 个全周期开发 skill、4 道确定性出厂闸、进程级硬门控、稳健引擎托管（含 Midscene 视觉 E2E 与本地网络探测）与进程外彻夜续航引擎，一次部署到你正在使用的每一个编码智能体。**
 
 <p>
   <a href="./README.md">English</a> &nbsp;·&nbsp; <strong>简体中文</strong>
@@ -27,10 +27,10 @@
 <p>
   <a href="#agent-first-一键部署">快速开始</a> &nbsp;/&nbsp;
   <a href="#四道闸">四道闸</a> &nbsp;/&nbsp;
-  <a href="#安全闸双模式与稳健引擎托管">安全与 cbh</a> &nbsp;/&nbsp;
+  <a href="#安全闸双模式midscene-与稳健引擎托管">安全、Midscene 与引擎</a> &nbsp;/&nbsp;
   <a href="#harness-矩阵与门控分级">16 大 Harness</a> &nbsp;/&nbsp;
   <a href="#进程外彻夜续航与三层记忆loop-engine">彻夜续航</a> &nbsp;/&nbsp;
-  <a href="#32-个全周期开发-skill">32 个 Skill</a>
+  <a href="#33-个全周期开发-skill">33 个 Skill</a>
 </p>
 
 </div>
@@ -65,7 +65,7 @@ ShipGate 把整个交付流水线收束成**一条轻量、确定性、零运行
 1. 先跑 `npx shipgate-cli install --dry-run` 给我看会动哪些路径（不写盘）。
 2. 我确认后执行全局安装 `npm i -g shipgate-cli`，再运行：
    `shipgate install --yes --hooks --with-cbh`
-   （说明：`shipgate engines install cbh` 内置原生 GitHub → 国内镜像 fallback 与 PyPI 多源 fallback；若直连慢可先设 `SHIPGATE_GITHUB_MIRROR=https://ghfast.top/`。）
+   （说明：`install --yes` 还会默认部署必选引擎 **Midscene**——先做本地网络探测，再托管 `web-infra-dev/midscene-skills` 并安装 `@midscene/web` 与 `@midscene/cli`，加 `--skip-midscene` 可跳过。`shipgate engines install cbh` 内置原生 GitHub → 国内镜像 fallback 与 PyPI 多源 fallback；若直连慢可先设 `SHIPGATE_GITHUB_MIRROR=https://ghfast.top/`。）
 3. 最后跑 `shipgate doctor` 和 `shipgate engines status`，把装了哪些 harness、skill 数量、hooks 与引擎状态完整报给我。
 ```
 
@@ -79,7 +79,7 @@ shipgate doctor                             # 体检：skills、注入区块、�
 
 | 安全护栏 | 实现机制 |
 |---|---|
-| **非破坏性注入** | 永不整体覆盖你的 `CLAUDE.md`、`AGENTS.md` 或 `GEMINI.md`——只维护 `<!-- shipgate:begin v4 --> … <!-- shipgate:end -->` 托管区块 |
+| **非破坏性注入** | 永不整体覆盖你的 `CLAUDE.md`、`AGENTS.md` 或 `GEMINI.md`——只维护 `<!-- shipgate:begin v5 --> … <!-- shipgate:end -->` 托管区块 |
 | **每日自动备份** | 首次修改前自动留 `*.shipgate-bak.<日期>`；随时用 `shipgate rollback <id>` 或 `shipgate revoke <id>` 恢复 |
 | **幂等可审计** | 每个 skill 逐文件做 hash 校验并记入 manifest；`shipgate status --strict` 发现漂移直接返回退出码 `1` |
 
@@ -106,7 +106,7 @@ shipgate quality src --min 90 --json      # 机器可读 Verdict
 
 ---
 
-## 安全闸双模式与稳健引擎托管
+## 安全闸双模式、Midscene 与稳健引擎托管
 
 ShipGate 把**日常代码安全开发**与**外打渗透专项任务**清晰分层，互不越界：
 
@@ -139,11 +139,23 @@ ShipGate 把**日常代码安全开发**与**外打渗透专项任务**清晰分
 </tr>
 </table>
 
+### Midscene（必选）— 前后端联调的视觉 E2E 引擎
+
+- **上游（ShipGate 不搬运第三方源码）**：[`web-infra-dev/midscene`](https://github.com/web-infra-dev/midscene)（主项目）与 [`web-infra-dev/midscene-skills`](https://github.com/web-infra-dev/midscene-skills)（官方轻量 Agent Skills，含 `browser`、`vitest-midscene-e2e` 等 6 个技能）。
+- **托管部署**：官方技能库浅克隆到 `~/.config/shipgate/engines/midscene-skills`，并通过 npm 全局安装 `@midscene/web`（`midscene-web`）与 `@midscene/cli`（`midscene`）。Midscene ≥1.10 已下线 MCP，ShipGate 只走 **Skills + CLI**。`shipgate install --yes` 默认自动部署；`--skip-midscene`（或 `SHIPGATE_SKIP_MIDSCENE=1`）可跳过；离线安装时告警但不阻断 harness 分发。
+- **路由技能**：`shipgate-midscene` 指引智能体按需读取 `~/.config/shipgate/engines/midscene-skills/skills/browser/SKILL.md`，用真浏览器的 `act` / `assert` / `query` / `take_screenshot` 完成 UI 验收。
+
+**本地网络前置探测**：所有引擎安装/更新前先运行 `shipgate engines probe`，并发探测 GitHub / npm / PyPI 的直连与国内镜像，择优主源并保留完整 fallback 链（只感知代理环境变量名，绝不回显其值）。
+
 ```bash
+shipgate engines probe                    # 本地网络探测：GitHub / npm / PyPI 直连 vs 国内镜像
+shipgate engines status [--strict]        # 查 aislop [必选]、midscene [必选]、cbh [可选] 与上游更新
+shipgate engines install midscene         # 官方 midscene-skills + @midscene/web & @midscene/cli（多源 fallback）
+shipgate engines update midscene          # 更新 Midscene 官方技能库与 CLI
 shipgate engines status                   # 查 aislop、cbh、本机 85 技能源码、侦察工具与上游更新
 shipgate engines install cbh              # 一键预装源码（国内镜像 fallback）+ cbh CLI
 shipgate engines update cbh               # 拉取上游新提交并升级 cbh CLI
-shipgate engines update all               # 同步更新 aislop 与 cbh
+shipgate engines update all               # 同步更新全部引擎（aislop、midscene、cbh）
 ```
 
 ---
@@ -204,16 +216,16 @@ shipgate stats                             # tokens 与每轮注入字节 p50-p9
 
 ---
 
-## 32 个全周期开发 Skill
+## 33 个全周期开发 Skill
 
 <details>
-<summary><strong>展开查看 32 个随包分发的 Skill 清单</strong></summary>
+<summary><strong>展开查看 33 个随包分发的 Skill 清单</strong></summary>
 
 | 阶段 | Skill |
 |---|---|
 | **需求与契约** | `intent-grill` · `prd` · `project-health-audit` · `ai-spec` · `shipgate-spec` |
 | **实现** | `goal-driven-development` · `ralph` · `ralph-yolo` · `loop-engineer` · `api-first-modular` · `codebase-context` |
-| **调试** | `code-debugger` · `debug-ui` · `dev-env-scan` |
+| **调试** | `code-debugger` · `debug-ui` · `shipgate-midscene` · `dev-env-scan` |
 | **质量与安全** | `code-review` · `security-audit` · `ux-experience-audit` · `shipgate-quality` · `shipgate-security` |
 | **续航与记忆** | `loop-runner` · `shipgate-context-compact` · `subagent-contract` · `overnight-playbook` |
 | **发布与元能力** | `iteration-manager` · `nodejs-npm-auto-release` · `gh-actions-architect` · `fork-sync` · `dev-host-init` · `agent-fleet-ops` · `discover-skill-opportunities` · `shipgate` · `shipgate-install` |
@@ -230,12 +242,18 @@ shipgate stats                             # tokens 与每轮注入字节 p50-p9
 
 ```bash
 npm test                                   # 全量 node:test 单测
-npm run skillpack:check                    # 校验 32 个 skill 与 24 个 command 的 frontmatter
+npm run skillpack:check                    # 校验 33 个 skill 与 24 个 command 的 frontmatter
 npm run sensitive:check                    # 公开仓库零敏感信息泄露检查
 node bin/shipgate.mjs spec check           # 校验 CHG 契约完整性
 node bin/shipgate.mjs quality --changes    # 增量质量闸（aislop）
 node bin/shipgate.mjs security --changes   # 增量本地安全闸
 ```
+
+### CI/CD 与发版流程
+
+- `ci.yml` 在每次 push/PR 上覆盖 Node 20 / 22 / 24：`node scripts/check-sensitive.mjs`、`node --test "test/*.test.mjs"`、干净 HOME 隔离回归、`node scripts/migrate-skillpack.mjs --check`、`node scripts/check-release-consistency.mjs`、`node bin/shipgate.mjs spec check` 与 `npm pack --dry-run`；独立 `quality` 任务安装 `aislop@0.23.0` 后跑 `shipgate quality .` 与 `shipgate security .`。
+- `release.yml` 在 `v*` tag 上跑完全相同的门禁，再通过 **npm OIDC Trusted Publishing** 发布 `shipgate-cli`（无需长期 npm Token）。
+- 打 tag 前本地预检：`npm run release:check`。
 
 ---
 
