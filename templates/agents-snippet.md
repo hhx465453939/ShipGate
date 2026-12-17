@@ -1,7 +1,7 @@
-<!-- shipgate:begin v4 -->
+<!-- shipgate:begin v5 -->
 ## ShipGate 闸链（`shipgate install` 维护的托管区块，勿手改区块内内容）
 
-本机部署了 ShipGate {{VERSION}}：32 个开发 skill + 4 道闸 + 按 harness 分级的门控。
+本机部署了 ShipGate {{VERSION}}：33 个开发 skill + 4 道闸 + 按 harness 分级的门控。
 
 ### 一件事先记住：先立契约，再写代码
 
@@ -25,11 +25,12 @@
 | 项目没基线 | `project-health-audit` |
 | 写 PRD | `prd` |
 | 工程契约 | `ai-spec` |
-| 实现 | `goal-driven-development`（或用 `/ralph`、`/ralph-yolo` 循环） |
+| 实现 | `goal-driven-development`（或用 `/ralph`、`/ralph-yolo`） |
 | 长任务 / 彻夜 | `loop-runner` · `overnight-playbook` |
 | 子代理交接 | `subagent-contract` |
 | 调试 | `code-debugger` / `debug-ui` |
 | 审查 | `code-review` / `security-audit` / `ux-experience-audit` |
+| 前后端联调 / UI 视觉 E2E | `shipgate-midscene`（必选引擎 `Midscene`） |
 | 迭代与收尾 | `iteration-manager` / `nodejs-npm-auto-release` |
 | 宿主环境初始化 | `dev-host-init` |
 | 本机有哪些 agent、给所有 agent 装 skill、装了但不生效 | `agent-fleet-ops` |
@@ -38,15 +39,15 @@
 ### 长任务 / 彻夜：进程外续航（`shipgate loop`）
 
 - 干一半停、或要扛 `kill` → `shipgate loop --task <TASK.md> --budget 8h --overnight`；断了用 `shipgate loop --resume`。
-- 记忆三层：`shipgate/STATE.md`（≤2KB，每轮必进）· `shipgate/FACTS.md`（命中才进，≤8KB）· `shipgate/LOG.jsonl`（永不进上下文）。
+- 记忆三层：`shipgate/STATE.md`（≤2KB，每轮必进）· `shipgate/FACTS.md`（命中才进，≤8KB）· `shipgate/LOG.jsonl`（不进上下文）。
 - 每轮注入硬顶 4KB；失忆/超限 → `shipgate context compact --deep`；冷启动 → `shipgate facts scan`。
 - 与 pi 的 `/goal`、`/auto` 二选一；派子代理先写 `SUBAGENT-CONTRACT`，回报只写 STATE 增量。
-- 退出码：`4`=卡死（看 `BLOCKED.md`）· `5`=预算停机（看 `GRACEFUL-STOP.md` 的续跑命令）。
+- 退出码：`4`=卡死（看 `BLOCKED.md`）· `5`=预算停机（看 `GRACEFUL-STOP.md`）。
 
 ### 门控分级（重要，别误判）
 
-- **硬拦截**（进程级）：`pi`、`dsh` 等自由度高的 harness —— 装了 `enforce-rules` 扩展，并可通过 `shipgate install --hooks` 带上 `aislop` per-edit 钩子。
-- **软约束**（高智能体，不建硬门控）：`claude`、`codex`、`gemini`、`cursor`、`kimi`、`antigravity`（`~/.gemini/config/` + `~/.gemini/GEMINI.md`）、`zcode`（`~/.zcode/`）、`kiro`、`trae`、`qoder`、`cline`、`codebuddy`、`qwen`、`workbuddy` —— 靠 skills + 注入文档 + 四道闸验收。
+- **硬拦截**（进程级）：`pi`、`dsh` 等 —— 装了 `enforce-rules` 扩展，并可通过 `shipgate install --hooks` 带上 `aislop` per-edit 钩子。
+- **软约束**（不建硬门控）：`claude`、`codex`、`gemini`、`cursor`、`kimi`、`antigravity`（`~/.gemini/config/` + `~/.gemini/GEMINI.md`）、`zcode`、`kiro`、`trae`、`qoder`、`cline`、`codebuddy`、`qwen`、`workbuddy` —— 靠 skills + 注入文档 + 四道闸验收。
 
 ### 硬门控策略（仅 pi / dsh 生效）
 
@@ -58,37 +59,36 @@ shipgate policy --mode enforce|bypass [--until 8h]
 
 受保护工作区里的 `git stash/reset --hard/clean -f/checkout -- .` 等清场命令会被拦下；需要临时放宽用 `--mode bypass` 并说明原因。
 
-### 引擎：slop 检测（aislop）与外打安全（Claude-BugHunter / cbh）
+### 引擎：质量（aislop）、前后端视觉 E2E（Midscene·必选）与外打安全（Claude-BugHunter / cbh）
 
-两者都装在 PATH 上一次，所有 harness 共用；缺了对应闸返回退出码 3，`shipgate doctor` / `shipgate engines status` 会给状态与安装命令。
+三者都装在 PATH 上一次，所有 harness 共用；缺了必选引擎 `shipgate engines status --strict` 返回退出码 3。
 
-- **上游源码**：`Claude-BugHunter` → `https://github.com/elementalsouls/Claude-BugHunter`
-- **本机预装位置**：`~/.config/shipgate/engines/claude-bughunter`（兼容复用 `~/.local/src/Claude-BugHunter`），内含完整 **85 个 `hunt-*` skill** 与 `docs/disclosed-reports/` 模式库。
-- **一键部署 / 更新（Agent-First，内置国内 GitHub 镜像 + PyPI fallback）**：
+- **Midscene（必选）**：`https://github.com/web-infra-dev/midscene` · 官方技能库 `https://github.com/web-infra-dev/midscene-skills` 托管在 `~/.config/shipgate/engines/midscene-skills`；先 `shipgate engines probe` 探测本地网络（直连 vs 国内镜像），再 `shipgate engines install midscene` / `update midscene` 装 `midscene-web` 与 `midscene` CLI，路由见 `shipgate-midscene`。
+- **Claude-BugHunter（可选）**：`https://github.com/elementalsouls/Claude-BugHunter` · 本机 `~/.config/shipgate/engines/claude-bughunter`（兼容 `~/.local/src/Claude-BugHunter`），含 85 个 `hunt-*` skill 与模式库。
+
+一键部署 / 更新：
 
 ```bash
 npm i -g aislop                          # quality 闸与本地安全规则引擎
-shipgate engines install cbh             # 克隆源码（GitHub → 国内镜像自动 fallback）+ 装 cbh CLI
+shipgate engines probe                   # 本地网络探测：GitHub / npm / PyPI 择优
+shipgate engines install midscene        # 官方技能库 + @midscene/web & @midscene/cli
+shipgate engines install cbh             # 克隆源码（GitHub → 国内镜像 fallback）+ 装 cbh CLI
 shipgate engines update cbh              # 上游有更新时同步本机源码与 cbh CLI
-shipgate engines status                  # 查引擎、本地 85 技能路径、侦察工具与上游更新
-aislop doctor && cbh --help              # 自检：aislop 四引擎应全 ready；cbh 无 --version，看子命令
-# 若原生 GitHub 慢或断连，可先设 SHIPGATE_GITHUB_MIRROR=https://ghfast.top/ 再跑 shipgate engines install cbh
-# 手动兜底（无 pipx）：先 clone 到 ~/.config/shipgate/engines/claude-bughunter，再 python3 -m pip install --user -i https://pypi.org/simple <该目录>
+aislop doctor && cbh --help              # 自检：aislop 四引擎应 ready；cbh 无 --version
+# 手动兜底（无 pipx）：clone 到 ~/.config/shipgate/engines/claude-bughunter 后 python3 -m pip install --user -i https://pypi.org/simple <该目录>
 ```
+
+慢/断连时设 `SHIPGATE_GITHUB_MIRROR=https://ghfast.top/` 再跑 `shipgate engines install cbh`；注册 85 个 `hunt-*` 到 `~/.claude/skills`：预装目录跑 `pwsh scripts/install.ps1 -All`。`shipgate doctor` / `shipgate engines status` 报上游更新时跑 `shipgate engines update cbh`。
 
 什么时候调谁：
 
 | 目的 | 命令 |
 |---|---|
-| 判定改动能不能提交（快） | `shipgate quality --changes` 或 `shipgate quality --staged`（全仓用 `shipgate quality`） |
-| 看具体哪些行是 slop / 机械修复 | `aislop scan . -d` → `aislop fix` → 结构性大改 `aislop agent` |
-| 日常代码安全审计（不发网包） | `shipgate security [--changes\|--staged]`（凭据/私钥 + `aislop` `security/*` 规则） |
-| 外打渗透：先确认授权范围 | `shipgate security --scope <scope.md>`（只校验范围与工具，不发包） |
-| 外打渗透：侦察 / 归类 / 验证 | `cbh recon / surface / diff / classify / triage`，命中 `hunt-*` 后直接按需读本机托管源码下的 `skills/<hunt-*>/SKILL.md` |
-
-如需把 85 个 `hunt-*` 全局注册进 `~/.claude/skills`：到本机预装目录跑 `pwsh scripts/install.ps1 -All`；平时按 `cbh classify` 指向按需读本地 `SKILL.md` 即可，不占上下文。当 `shipgate doctor` / `shipgate engines status` 提示上游有新提交时，运行 `shipgate engines update cbh` 保持最新。
-
-调试走 `code-debugger` / `debug-ui` skill，纯提示词、不需要额外引擎。
+| 判定改动能不能提交（快） | `shipgate quality --changes` 或 `shipgate quality --staged`（全仓 `shipgate quality`） |
+| 看具体哪些行是 slop / 机械修复 | `aislop scan . -d` → `aislop fix` → `aislop agent` |
+| 日常代码安全审计（不发网包） | `shipgate security [--changes\|--staged]` |
+| 外打渗透：先确认授权范围 | `shipgate security --scope <scope.md>`（只校验范围与工具） |
+| 外打渗透：侦察 / 归类 / 验证 | `cbh recon / surface / diff / classify / triage`，命中 `hunt-*` 按需读本机托管 `skills/<hunt-*>/SKILL.md` |
 
 ### 硬规则
 
@@ -96,6 +96,6 @@ aislop doctor && cbh --help              # 自检：aislop 四引擎应全 ready
 2. `security` 日常提交前跑 `shipgate security`（本地静态，不发包）；外打渗透没有 `--scope` 会被拒绝（退出码 2），主动探测永不自动执行。
 3. `spec` 不通过 → 补契约三件套，不许先写代码后补文档。
 4. 排查入口：`shipgate doctor` / `shipgate engines status`；不知道怎么走就问 `shipgate gates`。
-5. 引擎缺失不是绕过的理由：先跑 `shipgate engines install cbh` 或按 `shipgate doctor` 安装；不要用「我手动看过了」代替 quality / security 闸。
+5. 引擎缺失不是绕过的理由：先跑 `shipgate engines install midscene` / `shipgate engines install cbh` 或按 `shipgate doctor` 安装；不要用「我手动看过了」代替 quality / security 闸。
 
 <!-- shipgate:end -->
