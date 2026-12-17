@@ -64,19 +64,23 @@ function help() {
 
 ${c.bold('部署（最常用）')}
   shipgate install --ask              交互式：列出探测到的 agent，逐个确认
-  shipgate install --yes              非交互：全部已探测 harness
+  shipgate install --yes              非交互：全部已探测 harness，并默认部署 Midscene 必选引擎
+                                      （midscene-skills + @midscene/web & @midscene/cli，先做本地网络择优）
   shipgate install --harness claude,pi,antigravity,zcode
   shipgate install --hooks            为所选 harness 装 aislop per-edit 钩子（含 pi/dsh/antigravity）
+  shipgate install --skip-midscene    跳过默认部署的 Midscene 必选引擎（离线/受限环境可用）
   shipgate install --with-cbh         部署时一并预装 Claude-BugHunter 源码与 cbh CLI（含国内镜像 fallback）
   shipgate install --dry-run          只看将写什么
   shipgate install --with-goal-mode   额外装 pi 续跑扩展（与 --with-auto-continue 二选一）
   shipgate doctor                     体检：skills / commands / agents / 门控 / 遗留门控 / 引擎与上游更新
   shipgate status [--json]            每个 harness 装了什么
 
-${c.bold('引擎管理（aislop / Claude-BugHunter）')}
-  shipgate engines status             查 aislop / cbh、本地 85 技能源码、侦察工具与上游更新
+${c.bold('引擎管理（aislop / Midscene 必选 · Claude-BugHunter 可选）')}
+  shipgate engines probe [--json]     本地网络探测（GitHub / npm / PyPI 直连 vs 国内镜像 + 代理）
+  shipgate engines status [--strict]  查 aislop / midscene / cbh 状态；--strict 缺必选引擎返回 3
+  shipgate engines install midscene   部署官方 midscene-skills 与 @midscene/web & @midscene/cli
   shipgate engines install cbh        预装 Claude-BugHunter 源码与 cbh CLI（自动走 GitHub + 国内镜像 fallback）
-  shipgate engines update cbh|aislop|all
+  shipgate engines update midscene|cbh|aislop|all
 
 ${c.bold('四道闸')}
   shipgate spec check [dir]           契约闸（tasks/CHG-*/ 三件套）

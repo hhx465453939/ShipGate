@@ -10,6 +10,18 @@ import { blockVersion, cursorFrontmatter, renderBlock, upsertBlock } from '../in
 import { gateStatus, installGateBundle, loadPolicy, syncPolicyToHarnesses, detectLegacyGates } from '../lib/gate.mjs';
 import { checkEngines, missingEngineHints, reportEngines, resolveAislop } from '../lib/engines.mjs';
 import { CBH_REPO_URL, checkCbhUpstream, installCbhCli, resolveCbhSource, syncCbhSource } from '../lib/cbh.mjs';
+import {
+  MIDSCENE_REPO_URL,
+  MIDSCENE_SKILLS_REPO_URL,
+  checkMidsceneModelEnv,
+  checkMidsceneUpstream,
+  checkNodeCompatForMidscene,
+  detectBrowserBinary,
+  installMidsceneCli,
+  resolveMidsceneSource,
+  syncMidsceneSkills,
+} from '../lib/midscene.mjs';
+import { probeNetworkEnv } from '../lib/network.mjs';
 import { ruleFileFindings, runShipGate } from '../gates/ship.mjs';
 import { run } from '../lib/exec.mjs';
 import { checkLatest, checkedToday, markChecked, selfUpdate } from '../lib/update.mjs';
@@ -295,6 +307,12 @@ export async function doctor(ctx) {
   const manifest = loadManifest();
   const harnesses = allHarnesses(ctx.cfg).map(resolveHarness);
   const engines = checkEngines(ctx);
+  const midsceneSource = resolveMidsceneSource(ctx.cfg);
+  const midsceneEnv = {
+    node: checkNodeCompatForMidscene(),
+    browser: detectBrowserBinary(),
+    model: checkMidsceneModelEnv(),
+  };
   const rows = [];
 
   for (const harness of harnesses) {
@@ -313,7 +331,13 @@ export async function doctor(ctx) {
   }
 
   if (ctx.flags.json) {
-    log.plain(JSON.stringify({ version: VERSION, node: process.version, skillCount: listSkillNames().length, harnesses: rows, engines }, null, 2));
+    log.plain(
+      JSON.stringify(
+        { version: VERSION, node: process.version, skillCount: listSkillNames().length, harnesses: rows, engines, midsceneSource, midsceneEnv },
+        null,
+        2,
+      ),
+    );
     return 0;
   }
 
@@ -322,6 +346,35 @@ export async function doctor(ctx) {
 
   log.title('引擎');
   reportEngines(engines);
+  log.info(`Midscene 上游：${MIDSCENE_REPO_URL} · 官方技能库：${MIDSCENE_SKILLS_REPO_URL}`);
+  if (midsceneSource.exists) {
+    log.ok(`midscene-skills ${midsceneSource.skillCount} 个技能 ${c.dim(midsceneSource.skillsDir ?? midsceneSource.managedDir)}`);
+  } else {
+    log.warn(`midscene-skills 未预装 → shipgate engines install midscene ${c.dim(`(目标：${midsceneSource.managedDir})`)}`);
+  }
+  if (midsceneEnv.node.ok) {
+    log.info(`Node ${midsceneEnv.node.version} 兼容 Midscene（${midsceneEnv.node.required}）`);
+  } else {
+    log.warn(`Node ${midsceneEnv.node.version} 不满足 Midscene 要求（${midsceneEnv.node.required}）`);
+  }
+  if (midsceneEnv.browser.found) {
+    log.info(`本机浏览器：${midsceneEnv.browser.path}（${midsceneEnv.browser.kind}）`);
+  } else {
+    log.warn('未探测到本机 Chrome / Chromium / Edge（Midscene 安装时会回退下载 Chromium 或使用镜像）');
+  }
+  if (midsceneEnv.model.configured) {
+    log.ok('Midscene 模型环境变量：已配置（4/4）');
+  } else {
+    log.warn(`Midscene 模型环境变量缺失：${midsceneEnv.model.missing.join(', ')}（不打印值；配置说明见 shipgate-midscene skill）`);
+  }
+  const midsceneUpstream = await checkMidsceneUpstream({ cfg: ctx.cfg });
+  if (midsceneUpstream?.ok && midsceneUpstream.outdated) {
+    log.warn(
+      `Midscene 技能库上游有新提交（${midsceneUpstream.localHead?.slice(0, 8) ?? 'none'} → ${midsceneUpstream.remoteHead?.slice(0, 8)}）→ shipgate engines update midscene`,
+    );
+  } else if (midsceneUpstream?.ok) {
+    log.ok('Midscene 技能库上游：已是最新');
+  }
   const cbhSource = resolveCbhSource(ctx.cfg);
   const cbhUpstream = await checkCbhUpstream({ cfg: ctx.cfg });
   if (cbhSource.exists) {
@@ -449,6 +502,43 @@ export async function doctor(ctx) {
   return ship.ok ? 0 : 1;
 }
 
+async function deployMidscene(ctx, getNetwork) {
+  const engines = checkEngines(ctx);
+  const source = resolveMidsceneSource(ctx.cfg);
+  const midscene = engines.midscene;
+  if (midscene?.webBin && midscene?.cliBin && source.exists) {
+    log.ok(`Midscene 必选引擎已就绪：${source.skillCount} 个官方技能，midscene-web / midscene CLI 均在 PATH`);
+    return true;
+  }
+  log.step('部署 Midscene 必选引擎（官方技能库 + @midscene/web & @midscene/cli）');
+  const network = await getNetwork();
+  let ok = true;
+  if (!source.exists) {
+    const synced = syncMidsceneSkills({ cfg: ctx.cfg, network });
+    if (synced.ok) {
+      log.ok(`midscene-skills 已就绪：${synced.dir}（源：${synced.usedUrl}）`);
+    } else {
+      ok = false;
+      log.warn(`Midscene 技能库部署未完成：${synced.error}`);
+      for (const item of synced.attempts) log.info(`  ${c.dim(`${item.url} → ${item.error}`)}`);
+    }
+  }
+  if (!(midscene?.webBin && midscene?.cliBin)) {
+    const cli = installMidsceneCli({ cfg: ctx.cfg, network });
+    if (cli.ok) {
+      log.ok(`Midscene CLI 已就绪（源：${cli.registry}）`);
+    } else {
+      ok = false;
+      log.warn(`Midscene CLI 部署未完成：${cli.error}`);
+      for (const item of cli.attempts) log.info(`  ${c.dim(`${item.registry} → ${item.error}`)}`);
+    }
+  }
+  if (!ok) {
+    log.warn('Midscene 必选引擎尚未完整部署（不影响本次 harness 分发）；网络恢复后运行 `shipgate engines install midscene` 补齐');
+  }
+  return ok;
+}
+
 export async function install(ctx) {
   const dryRun = Boolean(ctx.flags['dry-run']);
   // goal-mode and auto-continue both drive the turn boundary; enabling both
@@ -511,17 +601,40 @@ export async function install(ctx) {
 
   if (ctx.flags.hooks) installAislopHooks(ctx, selected, { dryRun });
 
+  const skipMidscene = Boolean(ctx.flags['skip-midscene'] || process.env.SHIPGATE_SKIP_MIDSCENE === '1');
+  let network = null;
+  const getNetwork = async () => {
+    if (!network) {
+      network = await probeNetworkEnv({ cfg: ctx.cfg });
+      log.step(
+        `本地网络探测：GitHub=${network.github?.strategy ?? 'offline'} · npm=${network.npm?.strategy ?? 'offline'} · PyPI=${network.pypi?.strategy ?? 'offline'}`,
+      );
+    }
+    return network;
+  };
+
+  if (skipMidscene) {
+    log.info(c.dim('已跳过 Midscene 必选引擎部署（--skip-midscene / SHIPGATE_SKIP_MIDSCENE=1）'));
+  } else if (dryRun) {
+    log.step(
+      'Midscene 必选引擎部署计划（dry-run）：先 `shipgate engines probe` 探测本地网络，再克隆官方技能库 web-infra-dev/midscene-skills 并全局安装 @midscene/web 与 @midscene/cli',
+    );
+  } else {
+    await deployMidscene(ctx, getNetwork);
+  }
+
   if (ctx.flags['with-cbh']) {
     if (dryRun) {
       log.info(c.dim(`--with-cbh（dry-run）：将预装 Claude-BugHunter 源码与 cbh CLI（含国内 GitHub 镜像 fallback）`));
     } else {
       log.step('预装 Claude-BugHunter 源码与 cbh CLI');
-      const synced = syncCbhSource({ cfg: ctx.cfg });
+      const net = await getNetwork();
+      const synced = syncCbhSource({ cfg: ctx.cfg, network: net });
       if (!synced.ok) {
         log.warn(`Claude-BugHunter 源码预装失败：${synced.error}`);
       } else {
         log.ok(`源码已就绪：${synced.dir}（源：${synced.usedUrl}）`);
-        const cli = installCbhCli(synced.dir, { cfg: ctx.cfg });
+        const cli = installCbhCli(synced.dir, { cfg: ctx.cfg, network: net });
         if (cli.ok) log.ok(`cbh CLI 已就绪（${cli.method}）`);
         else log.warn(`cbh CLI 安装失败：${cli.error}`);
       }
@@ -687,8 +800,9 @@ export async function update(ctx) {
   const result = await checkLatest();
   const cbhUpstream = await checkCbhUpstream({ cfg: ctx.cfg, force: Boolean(ctx.flags.check) });
   if (ctx.flags.check) {
+    const midsceneUpstream = await checkMidsceneUpstream({ cfg: ctx.cfg, force: true });
     if (ctx.flags.json) {
-      log.plain(JSON.stringify({ ...result, cbhUpstream }, null, 2));
+      log.plain(JSON.stringify({ ...result, cbhUpstream, midsceneUpstream }, null, 2));
     } else {
       if (!result.ok) {
         log.warn(`无法检查更新（${result.error}）；当前 ${VERSION}`);
@@ -701,6 +815,13 @@ export async function update(ctx) {
         log.warn(
           `Claude-BugHunter 上游有更新（${cbhUpstream.localHead?.slice(0, 8)} → ${cbhUpstream.remoteHead?.slice(0, 8)}）→ shipgate engines update cbh`,
         );
+      }
+      if (midsceneUpstream?.ok && midsceneUpstream.outdated) {
+        log.warn(
+          `Midscene 技能库上游有更新（${midsceneUpstream.localHead?.slice(0, 8) ?? 'none'} → ${midsceneUpstream.remoteHead?.slice(0, 8)}）→ shipgate engines update midscene`,
+        );
+      } else if (midsceneUpstream?.ok) {
+        log.ok('Midscene 技能库已是最新');
       }
     }
     return 0;

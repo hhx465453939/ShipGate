@@ -1,7 +1,7 @@
 import path from 'node:path';
 import { cacheDir } from './state.mjs';
 import { readIfExists, today, writeText } from './fsx.mjs';
-import { run } from './exec.mjs';
+import { run, which } from './exec.mjs';
 import { VERSION } from '../version.mjs';
 
 const PACKAGE = 'shipgate-cli';
@@ -54,7 +54,9 @@ export async function checkLatest({ timeoutMs = 6000 } = {}) {
 }
 
 export function selfUpdate() {
-  const result = run('npm', ['i', '-g', `${PACKAGE}@latest`], { timeout: 900_000 });
+  const npmBin = which('npm');
+  if (!npmBin) return { ok: false, code: -1, stderr: '未找到 npm，无法自更新', stdout: '' };
+  const result = run(npmBin, ['i', '-g', `${PACKAGE}@latest`], { timeout: 900_000 });
   return { ok: result.ok, code: result.code, stderr: result.stderr.slice(0, 4000), stdout: result.stdout.slice(-2000) };
 }
 
