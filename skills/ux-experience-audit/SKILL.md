@@ -148,6 +148,7 @@ powershell -ExecutionPolicy Bypass -File .codex/skills/ux-experience-audit/scrip
 - 若检查失败：
   - 在本轮对话里尽量给出修复方案
   - 无法完全修复时，明确记录为技术债，并写入 Debug/文档
+- 涉及真实用户旅程 / 页面交互时，调用 `shipgate-midscene` 在真浏览器中复现并验证修复（`midscene-web` 的 `act` / `assert` / `take_screenshot`），不靠静态阅读替代体验验证
 
 ---
 
@@ -199,4 +200,4 @@ powershell -ExecutionPolicy Bypass -File .codex/skills/ux-experience-audit/scrip
 | 可调用 | debug-ui | 审计发现 UI 视觉问题需修复 |
 | 可调用 | code-debugger | 审计发现功能性 bug |
 | 被调用 | ai-spec | 主调度分诊为体验问题 |
-
+| 可调用 | shipgate-midscene | 真浏览器复现与验证用户旅程/体验修复 |

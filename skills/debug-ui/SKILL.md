@@ -150,6 +150,8 @@ description: 顶级 UI 设计师 - 兼具艺术灵感与工程实现能力的前
 
 完成 UI/前端代码修改后，**根据项目技术栈自动执行检查**，形成「修复 → 检查 → 修正」闭环，减少开发者反复提醒的负担。前端项目优先：`npm install`（依赖变更时）、`npm run lint` 或 `npx eslint .`、可选 `npx stylelint "**/*.css"`、`npm run build`；其他技术栈参见 code-debugger skill 的「技术栈与推荐检查」表。检查失败时当轮修复并复跑；结果纳入验证并写入 `.debug/ui-[module]-debug.md`。
 
+涉及真实浏览器交互、页面视觉或用户旅程验收时，补上 `shipgate-midscene` 的真浏览器实测：按需读取本地 `midscene-skills/skills/browser/SKILL.md`，用 `midscene-web` 依次执行 `act` / `assert` / `query` / `take_screenshot` 并回报截图与断言证据；仅 lint/build 通过不算 UI 验收完成。
+
 ### 阶段 2.6: 用户说明书与 docs 同步（必选）
 
 凡是前端功能更新（新增/修改交互、页面流程、配置项、入口文案），必须同步更新 `docs/` 下用户说明书。说明书默认面向零基础用户，采用“喂饭式”步骤：目标、前置条件、操作步骤、预期结果、常见问题、回滚方式。每次功能或环境变更后，还必须检查既有部署/运行文档（如 `docs/DEPLOYMENT.md`）是否需要联动更新。
@@ -218,3 +220,4 @@ description: 顶级 UI 设计师 - 兼具艺术灵感与工程实现能力的前
 | 被调用 | ai-spec | 主调度分诊为 UI 问题 |
 | 被调用 | code-debugger | 后端调试发现前端问题 |
 | 被调用 | ux-experience-audit | 体验审计发现视觉问题 |
+| 可调用 | shipgate-midscene | 需要真浏览器做页面交互与视觉 E2E 验收时 |

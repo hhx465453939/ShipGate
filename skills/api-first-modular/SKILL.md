@@ -285,6 +285,8 @@ export const moduleNameApi = {
 
 ### 典型跨层场景分解示例
 
+> **全栈联调 UI 闭环验收**：层级拆分完成后，涉及页面交互或视觉结果的跨层任务，通过 `shipgate-midscene` 在真浏览器里完成端到端 UI 验收（`midscene-web` 的 `act` / `assert` / `query` / `take_screenshot`，按需读取本地 `midscene-skills/skills/browser/SKILL.md`）。它只承担验证层，不改变「后端 API 包先行 → 文档 → 前端消费」的层级职责。
+
 #### 场景 1: "增加 SSE 流式输出功能"
 
 | 序号 | 层级 | 子任务 | 产出 |
@@ -409,3 +411,4 @@ US-002: 优化认证体验  ← 太模糊，不可验证
 | 可调用 | ralph / ralph-yolo | API 开发完成后进入自动实现循环 |
 | 可调用 | debug | API 层出现 bug 时 |
 | 被调用 | ai-spec | 主调度分诊为架构任务后 |
+| 可调用 | shipgate-midscene | 全栈联调阶段做端到端 UI 视觉/交互闭环验收 |

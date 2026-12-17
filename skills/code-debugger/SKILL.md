@@ -153,6 +153,7 @@ description: 智能代码调试与增量开发系统 - 基于深度上下文理�
 | Java/Kotlin (Gradle) | `./gradlew compileJava` 或 `./gradlew check` | 同上 |
 | C# / .NET | `dotnet build`、`dotnet format --verify-no-changes` | 编译与格式 |
 | 通用 | 项目内已配置的 lint/format/check 脚本（如 `make check`、`invoke lint`） | 优先执行项目既有脚本 |
+| 前后端联调 / Web UI E2E | 调用 `shipgate-midscene`：按需读取 `midscene-skills` 的 `browser/SKILL.md`，用 `midscene-web` 做 `act` / `assert` / `query` / `take_screenshot` 实测 | 仅编译/单测通过不代表页面验收 |
 
 **执行原则**：识别技术栈后，至少执行一类检查（lint/format/build）；若检查失败，当轮内修复并复跑直至通过或记录为技术债；结果写入验证与 .debug 记录。
 
@@ -377,3 +378,4 @@ description: 智能代码调试与增量开发系统 - 基于深度上下文理�
 | 被调用 | ralph / ralph-yolo | 自动开发中遇到错误 |
 | 被调用 | api-first | API 层出现 bug 调试 |
 | 被调用 | ux-experience-audit | 体验审计发现功能性 bug |
+| 可调用 | shipgate-midscene | 前后端联调 / Web UI 端到端验证 |

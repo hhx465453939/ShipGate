@@ -29,6 +29,7 @@ const SKIP_SKILLS = new Set([
   'shipgate-quality',
   'shipgate-security',
   'shipgate-install',
+  'shipgate-midscene',
 ]);
 
 // The source wraps the path in backticks (`` `.claude/skills/x.md` ``); the
@@ -77,6 +78,16 @@ function listMigratedSkills() {
   return fs
     .readdirSync(dir, { withFileTypes: true })
     .filter((e) => e.isDirectory() && !SKIP_SKILLS.has(e.name))
+    .map((e) => e.name)
+    .sort();
+}
+
+function listAllSkills() {
+  const dir = path.join(ROOT, 'skills');
+  if (!fs.existsSync(dir)) return [];
+  return fs
+    .readdirSync(dir, { withFileTypes: true })
+    .filter((e) => e.isDirectory() && e.name !== '_archived')
     .map((e) => e.name)
     .sort();
 }
@@ -233,10 +244,10 @@ function apply() {
 }
 
 function check() {
-  const migrated = listMigratedSkills();
+  const all = listAllSkills();
   const problems = [];
 
-  for (const name of migrated) {
+  for (const name of all) {
     const file = path.join(ROOT, 'skills', name, 'SKILL.md');
     if (!fs.existsSync(file)) {
       problems.push(`${name}: 缺少 SKILL.md`);
@@ -268,8 +279,10 @@ function check() {
     }
   }
 
+  const shipgateCount = all.filter((name) => SKIP_SKILLS.has(name) && name !== '_archived').length;
+  const fullDevCount = all.length - shipgateCount;
   console.log(
-    `\n技能目录 ${migrated.length + 5} 个（${migrated.length} full-dev + 5 shipgate）；命令 ${countOf('commands')}；subagent ${countOf('agents')}`,
+    `\n技能目录 ${all.length} 个（${fullDevCount} full-dev + ${shipgateCount} shipgate）；命令 ${countOf('commands')}；subagent ${countOf('agents')}`,
   );
   if (problems.length === 0) {
     console.log('✔ 迁移体检通过');

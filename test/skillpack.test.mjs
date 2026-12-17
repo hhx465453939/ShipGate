@@ -73,3 +73,26 @@ test('--apply：给缺 name 的 agent 补文件名，无 frontmatter 的补 name
     fs.rmSync(src, { recursive: true, force: true });
   }
 });
+
+// --- CHG-20261216-midscene-engine-network-probe ---
+
+test('--check：内置 shipgate-* skill 缺 description 也要报错（不再被 SKIP_SKILLS 漏检）', () => {
+  inPackageRoot((root) => {
+    write(path.join(root, 'agents', 'helper.md'), '---\nname: helper\ndescription: 帮手\n---\n\n# helper\n');
+    write(path.join(root, 'skills', 'shipgate', 'SKILL.md'), '---\nname: shipgate\n---\n\n# shipgate\n');
+    const result = migrate(root, '--check');
+    assert.equal(result.status, 1, result.stderr);
+    assert.match(result.stderr, /shipgate: missing-description/);
+  });
+});
+
+test('--check：技能总数按 skills/ 目录动态统计，不再硬编码 + 5', () => {
+  inPackageRoot((root) => {
+    write(path.join(root, 'agents', 'helper.md'), '---\nname: helper\ndescription: 帮手\n---\n\n# helper\n');
+    write(path.join(root, 'skills', 'shipgate', 'SKILL.md'), '---\nname: shipgate\ndescription: 入口\n---\n\n# shipgate\n');
+    write(path.join(root, 'skills', 'demo', 'SKILL.md'), '---\nname: demo\ndescription: 演示\n---\n\n# demo\n');
+    const result = migrate(root, '--check');
+    assert.equal(result.status, 0, result.stderr);
+    assert.match(result.stdout, /技能目录 2 个（1 full-dev \+ 1 shipgate）/);
+  });
+});
