@@ -27,12 +27,24 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: 敏感扫描
+        run: node scripts/check-sensitive.mjs
       - name: 单元测试
         run: node --test test/*.test.mjs
       - name: 技能包体检
         run: node scripts/migrate-skillpack.mjs --check
+      - name: 发布一致性检查
+        run: node scripts/check-release-consistency.mjs
       - name: 契约闸
         run: node bin/shipgate.mjs spec check
+      - name: 安装 aislop（固定版本）
+        run: npm i -g aislop@0.23.0
+      - name: 质量闸
+        run: node bin/shipgate.mjs quality .
+      - name: 本地安全闸
+        run: node bin/shipgate.mjs security .
+      - name: npm pack 预检
+        run: npm pack --dry-run
 
   publish:
     needs: verify

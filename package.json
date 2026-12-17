@@ -28,7 +28,8 @@
     "test": "node --test test/*.test.mjs",
     "doctor": "node bin/shipgate.mjs doctor",
     "skillpack:check": "node scripts/migrate-skillpack.mjs --check",
-    "sensitive:check": "node scripts/check-sensitive.mjs"
+    "sensitive:check": "node scripts/check-sensitive.mjs",
+    "release:check": "node scripts/check-release-consistency.mjs"
   },
   "keywords": [
     "code-quality",
