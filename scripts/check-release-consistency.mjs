@@ -45,8 +45,11 @@ const PACK_REQUIRED = [
   'src/lib/network.mjs',
   'src/lib/midscene.mjs',
   'src/lib/midscene-bridge.mjs',
+  'src/lib/frontend-kit.mjs',
   'src/commands/midscene.mjs',
+  'src/commands/kits.mjs',
   'skills/shipgate-midscene/SKILL.md',
+  'skills/shipgate-frontend-kit/SKILL.md',
   'templates/agents-snippet.md',
 ];
 const PACK_FORBIDDEN_PREFIXES = ['tasks/', '.aislop/', 'cache/', 'shipgate/'];
@@ -121,7 +124,9 @@ function checkBlockBudget(root, version, problems) {
     problems.push('缺少 templates/agents-snippet.md');
     return;
   }
+  // 按 LF 计量，与 renderBlock 的渲染口径一致；否则 Windows CRLF 工作区会把每个换行多算 1B 造成本机误报。
   const rendered = template
+    .replace(/\r\n/g, '\n')
     .replaceAll('{{VERSION}}', version ?? '0.0.0')
     .replaceAll('{{MIN}}', '80')
     .trim();

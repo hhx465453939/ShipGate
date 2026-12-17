@@ -20,6 +20,37 @@ function seedLib(dir, { marker = 'package.json', git = true } = {}) {
   if (git) fs.mkdirSync(path.join(dir, '.git'), { recursive: true });
 }
 
+test('路由 skill：含视频项目/动效/组件触发词，references 含全部素材开发链接与动效咒语', () => {
+  const skillDir = path.resolve(import.meta.dirname, '..', 'skills', 'shipgate-frontend-kit');
+  const skill = fs.readFileSync(path.join(skillDir, 'SKILL.md'), 'utf8');
+  const front = /^---\r?\n([\s\S]*?)\r?\n---/.exec(skill);
+  assert.ok(front, 'SKILL.md 缺少 frontmatter');
+  assert.match(front[1], /^name:\s*shipgate-frontend-kit$/m);
+  const desc = /^description:\s*(.+)$/m.exec(front[1])?.[1] ?? '';
+  assert.ok(desc.length > 0);
+  assert.ok([...`shipgate-frontend-kit${desc}`].length <= 1024);
+  assert.match(desc, /视频项目/);
+  assert.match(desc, /动效|组件/);
+
+  const materials = fs.readFileSync(path.join(skillDir, 'references', 'material-links.md'), 'utf8');
+  for (const link of FRONTEND_LINKS) {
+    assert.ok(materials.includes(link.url), `material-links.md 缺少开发链接：${link.url}`);
+  }
+  assert.match(skill, /视频项目/);
+  assert.match(skill, /不.*复制进视频项目仓库|路由定位/);
+  assert.match(skill, /shipgate kits install frontend/);
+
+  const recipes = fs.readFileSync(path.join(skillDir, 'references', 'motion-recipes.md'), 'utf8');
+  assert.match(recipes, /cubic-bezier\(0\.16,1,0\.3,1\)/);
+  assert.match(recipes, /大厂味/);
+  assert.match(recipes, /只动 transform \/ opacity|只动\s*`?transform`?/);
+
+  const matrix = fs.readFileSync(path.join(skillDir, 'references', 'selection-matrix.md'), 'utf8');
+  assert.match(matrix, /shadcn\/ui/);
+  assert.match(matrix, /Motion/);
+  assert.ok(fs.readdirSync(skillDir).every((name) => name === 'SKILL.md' || name === 'references'));
+});
+
 test('白名单守卫：source 全部 MIT 且可克隆；受限/大仓/灵感素材只在 links 中', () => {
   assert.ok(FRONTEND_SOURCE_REPOS.length >= 5);
   for (const repo of FRONTEND_SOURCE_REPOS) {

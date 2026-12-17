@@ -16,7 +16,7 @@ const NUMERIC = new Set(['limit', 'margin', 'blockRoom']);
 const VALUED = new Set(['--home', '--agent', '--table', '--limit', '--margin', '--block-room']);
 // 文件里还没有托管区块时按这个数给它留位。注入模板变长它就得跟着涨，否则拆完再装区块会重新超限；
 // test/harness-coverage.test.mjs 钉住「区块实际字节数 + 256 ≤ 这个值」。
-export const DEFAULT_BLOCK_ROOM = 7300;
+export const DEFAULT_BLOCK_ROOM = 7800;
 
 const bytes = (lines) => Buffer.byteLength(lines.join(''), 'utf8');
 const heading = (lines) => stripEol(lines[0] ?? '');

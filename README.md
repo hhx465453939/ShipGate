@@ -9,7 +9,7 @@
 <br />
 <br />
 
-**One zero-dependency CLI to deploy 33 engineering skills, 4 deterministic gates, process-level hard gates, resilient engine management (including Midscene visual E2E & local network detection), and an out-of-process overnight loop runner across every coding agent you use.**
+**One zero-dependency CLI to deploy 34 engineering skills, 4 deterministic gates, process-level hard gates, resilient engine management (including Midscene visual E2E & local network detection), an optional frontend reference kit (MIT component/motion sources + material links), and an out-of-process overnight loop runner across every coding agent you use.**
 
 <p>
   <strong>English</strong> &nbsp;·&nbsp; <a href="./README.zh-CN.md">简体中文</a>
@@ -30,7 +30,7 @@
   <a href="#dual-mode-security-midscene--resilient-engine-management">Security, Midscene &amp; engines</a> &nbsp;/&nbsp;
   <a href="#harness-matrix--gate-tiering">16 Harnesses</a> &nbsp;/&nbsp;
   <a href="#out-of-process-overnight-loop--context-memory">Loop Engine</a> &nbsp;/&nbsp;
-  <a href="#33-full-lifecycle-engineering-skills">33 Skills</a>
+  <a href="#34-full-lifecycle-engineering-skills">34 Skills</a>
 </p>
 
 </div>
@@ -146,6 +146,13 @@ ShipGate keeps **daily secure coding** and **authorized external red-teaming** c
 - **Zero-config model bridge**: `shipgate midscene bridge|verify` auto-detects the model gateway your active coding agent already uses (`pi`, `dsh`, `opencode`, `codex`, `kimi`, `claude` custom gateway, or `OPENAI_*` / `DEEPSEEK_*`), derives `MIDSCENE_MODEL_FAMILY` from Midscene's official family rules when possible, and keeps API keys in memory only (injected into child `env`; never written to disk, logged, or printed in `--json`). `shipgate midscene verify` runs Midscene's built-in connectivity + image understanding + visual grounding check; `connect|act|assert|query|take_screenshot` pass through to `midscene-web`. `shipgate engines install midscene` also self-heals a global npm `puppeteer` hoisting conflict.
 - **Routing skill**: `shipgate-midscene` tells agents to read `~/.config/shipgate/engines/midscene-skills/skills/browser/SKILL.md` on demand and verify UI work with real-browser `act` / `assert` / `query` / `take_screenshot`.
 
+### Frontend Reference Kit (Optional) — Component & Motion Sources + Material Links
+
+- **Optional deployment** — not part of `install --yes` defaults and not in the strict engine gate. Install explicitly with `shipgate kits install frontend` or `shipgate install --with-frontend-kit`; status with `shipgate kits status [--json]`; update with `shipgate kits update frontend`.
+- **MIT source whitelist, cloned at deploy time** — `shadcn-ui`, `magicui`, `motion`, `lenis`, `animejs`, `antv-infographic`, `inspira-ui` are shallow-cloned (sparse checkout for large monorepos, GitHub mirror fallback, atomic temp-dir, dirty-checkout refusal) into `~/.config/shipgate/kits/frontend/` together with a generated `INDEX.md`. No third-party source is vendored into the ShipGate repo.
+- **Development links only, never cloned** — GSAP (custom free license), Aceternity UI (no public repo, no template resale), three.js (huge repo), Semi Design (custom license), 21st.dev/magic-mcp, CSS-Inspiration, Codrops, CodePen, Awwwards, godly.website, LottieFiles, and three.js Journey are registered as links in the skill references and `INDEX.md`.
+- **Routing skill** — `shipgate-frontend-kit` anchors on video-project frontend/UI/motion work, points agents at `~/.config/shipgate/kits/frontend/INDEX.md` for on-demand reading, and ships selection matrix, motion recipes, and material links under `references/`.
+
 **Local network probe first**: every engine install/update runs a short concurrent probe (`shipgate engines probe`) across GitHub / npm / PyPI direct and China mirrors, picks the fastest healthy source, and keeps the full fallback chain (respecting proxy env vars without ever echoing their values).
 
 ```bash
@@ -159,6 +166,9 @@ shipgate engines status                   # inspect aislop, cbh, 85 local skills
 shipgate engines install cbh              # resilient clone (mirror fallback) + cbh CLI install
 shipgate engines update cbh               # sync upstream commits & upgrade cbh CLI
 shipgate engines update all               # update all engines (aislop, midscene, cbh)
+shipgate kits status [--json]             # optional frontend reference kit status (local only)
+shipgate kits install frontend            # deploy MIT whitelist sources + INDEX.md (material links)
+shipgate kits update frontend             # update cloned frontend reference sources
 ```
 
 ---
@@ -219,16 +229,16 @@ shipgate stats                             # token & injection-byte p50-p95 repo
 
 ---
 
-## 33 Full-Lifecycle Engineering Skills
+## 34 Full-Lifecycle Engineering Skills
 
 <details>
-<summary><strong>Expand all 33 bundled skills by lifecycle stage</strong></summary>
+<summary><strong>Expand all 34 bundled skills by lifecycle stage</strong></summary>
 
 | Stage | Skills |
 |---|---|
 | **Discovery & Spec** | `intent-grill` · `prd` · `project-health-audit` · `ai-spec` · `shipgate-spec` |
 | **Implementation** | `goal-driven-development` · `ralph` · `ralph-yolo` · `loop-engineer` · `api-first-modular` · `codebase-context` |
-| **Debugging** | `code-debugger` · `debug-ui` · `shipgate-midscene` · `dev-env-scan` |
+| **Debugging** | `code-debugger` · `debug-ui` · `shipgate-midscene` · `shipgate-frontend-kit` · `dev-env-scan` |
 | **Quality & Security** | `code-review` · `security-audit` · `ux-experience-audit` · `shipgate-quality` · `shipgate-security` |
 | **Overnight & Memory** | `loop-runner` · `shipgate-context-compact` · `subagent-contract` · `overnight-playbook` |
 | **Release & Ops** | `iteration-manager` · `nodejs-npm-auto-release` · `gh-actions-architect` · `fork-sync` · `dev-host-init` · `agent-fleet-ops` · `discover-skill-opportunities` · `shipgate` · `shipgate-install` |
@@ -245,7 +255,7 @@ shipgate stats                             # token & injection-byte p50-p95 repo
 
 ```bash
 npm test                                   # full node:test suite
-npm run skillpack:check                    # verify all 33 skills + 24 commands frontmatter
+npm run skillpack:check                    # verify all 34 skills + 24 commands frontmatter
 npm run sensitive:check                    # public-repo zero-leak check
 node bin/shipgate.mjs spec check           # verify CHG contract integrity
 node bin/shipgate.mjs quality --changes    # run aislop quality gate

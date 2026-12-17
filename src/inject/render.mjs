@@ -18,7 +18,7 @@ export function templatePath() {
 }
 
 export function renderBlock({ version, min }) {
-  const template = readText(templatePath());
+  const template = readText(templatePath()).replace(/\r\n/g, '\n');
   return template
     .replaceAll('{{VERSION}}', version)
     .replaceAll('{{MIN}}', String(min))

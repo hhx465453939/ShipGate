@@ -13,8 +13,8 @@ function tmpdir() {
 const block = renderBlock({ version: '0.1.0', min: 80 });
 
 test('渲染出的区块有 begin/end 标记且无时间戳', () => {
-  assert.equal(blockVersion(block), 'v6');
-  assert.match(block, /<!-- shipgate:begin v6 -->/);
+  assert.equal(blockVersion(block), 'v7');
+  assert.match(block, /<!-- shipgate:begin v7 -->/);
   assert.match(block, /<!-- shipgate:end -->/);
   assert.doesNotMatch(block, /\d{4}-\d{2}-\d{2}T/);
 });
@@ -32,7 +32,7 @@ test('区块带着「引擎什么时候调」与国内镜像/双模式安全指�
   assert.match(block, /install\.ps1 -All/);
 });
 
-test('区块纳入 Midscene 必选引擎、本地网络探测，且渲染字节 ≤ 7044', () => {
+test('区块纳入 Midscene 必选引擎、本地网络探测与可选前端参考库，且渲染字节 ≤ 7544', () => {
   assert.match(block, /https:\/\/github\.com\/web-infra-dev\/midscene/);
   assert.match(block, /https:\/\/github\.com\/web-infra-dev\/midscene-skills/);
   assert.match(block, /shipgate engines probe/);
@@ -40,8 +40,11 @@ test('区块纳入 Midscene 必选引擎、本地网络探测，且渲染字节 
   assert.match(block, /shipgate-midscene/);
   assert.match(block, /midscene-skills/);
   assert.match(block, /shipgate midscene/);
+  assert.match(block, /shipgate-frontend-kit/);
+  assert.match(block, /shipgate kits install frontend/);
+  assert.match(block, /34 个开发 skill/);
   const bytes = Buffer.byteLength(renderBlock({ version: '0.0.0', min: 80 }));
-  assert.ok(bytes <= 7044, `托管区块 ${bytes} 字节超过 7044 字节预算`);
+  assert.ok(bytes <= 7544, `托管区块 ${bytes} 字节超过 7544 字节预算（DEFAULT_BLOCK_ROOM 7800 - 256）`);
 });
 
 test('文件不存在 → created，且内容含区块', () => {

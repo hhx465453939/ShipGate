@@ -1,7 +1,7 @@
-<!-- shipgate:begin v6 -->
+<!-- shipgate:begin v7 -->
 ## ShipGate 闸链（`shipgate install` 维护的托管区块，勿手改区块内内容）
 
-本机部署了 ShipGate {{VERSION}}：33 个开发 skill + 4 道闸 + 按 harness 分级的门控。
+本机部署了 ShipGate {{VERSION}}：34 个开发 skill + 4 道闸 + 按 harness 分级的门控。
 
 ### 一件事先记住：先立契约，再写代码
 
@@ -31,6 +31,7 @@
 | 调试 | `code-debugger` / `debug-ui` |
 | 审查 | `code-review` / `security-audit` / `ux-experience-audit` |
 | 前后端联调 / UI 视觉 E2E | `shipgate-midscene`（必选引擎 `Midscene`） |
+| 前端页面 / 视频项目 UI / 动效与组件参考 | `shipgate-frontend-kit`（可选部署 `shipgate kits install frontend`） |
 | 迭代与收尾 | `iteration-manager` / `nodejs-npm-auto-release` |
 | 宿主环境初始化 | `dev-host-init` |
 | 本机有哪些 agent、给所有 agent 装 skill、装了但不生效 | `agent-fleet-ops` |
@@ -65,6 +66,7 @@ shipgate policy --mode enforce|bypass [--until 8h]
 
 - **Midscene（必选）**：`https://github.com/web-infra-dev/midscene` · 官方技能库 `https://github.com/web-infra-dev/midscene-skills` 托管于 `~/.config/shipgate/engines/midscene-skills`；`shipgate engines probe` 探测本地网络（直连 vs 国内镜像），`shipgate engines install midscene` / `update midscene` 装 `midscene-web`/`midscene`；**零配置直调 `shipgate midscene bridge|verify` 自动复用本机智能体模型网关（密钥仅内存注入）**，路由见 `shipgate-midscene`。
 - **Claude-BugHunter（可选）**：`https://github.com/elementalsouls/Claude-BugHunter` · 本机 `~/.config/shipgate/engines/claude-bughunter`（兼容 `~/.local/src/Claude-BugHunter`），含 85 个 `hunt-*` skill 与模式库。
+- **前端参考库（可选）**：`shipgate kits install frontend` 部署 MIT 白名单浅克隆（shadcn/ui、Magic UI、Motion 等）与素材开发链接到 `~/.config/shipgate/kits/frontend`；不进 `install --yes` 默认，路由见 `shipgate-frontend-kit`。
 
 一键部署 / 更新：
 

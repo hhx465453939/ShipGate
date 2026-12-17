@@ -42,6 +42,7 @@ which cbh && cbh --help                # cbh 无 --version，只能看子命令
 - **`cbh`**（可选）：授权外打渗透专项模式使用。
 - **零配置模型网关桥接**：`shipgate midscene bridge [--json]` 自动解析当前智能体已配好的模型网关（`pi`/`dsh`/`opencode`/`codex`/`kimi`/`claude` 自定义网关或 `OPENAI_*`/`DEEPSEEK_*`），密钥仅内存注入子进程 `env`，绝不落盘或打印；`shipgate midscene verify` 直调 `midscene model verify`（连通 + 图像理解 + 视觉定位）；`shipgate doctor` / `engines status` 显示自动桥接就绪 ✔ 而不再误报环境变量缺失。`shipgate engines install midscene` 检测到全局 npm `puppeteer` 嵌套冲突时会自动补装并复测。
 - `shipgate engines status --strict` 在 `aislop` 缺失或 `midscene`（`midscene-web` + `midscene` CLI + 本地技能库）未就绪时返回退出码 `3`；`shipgate engines install midscene` / `update midscene` 任一步失败返回 `1`。
+- **前端参考库（可选，不是引擎）**：`shipgate kits status|install|update`（或 `shipgate install --with-frontend-kit`）把 MIT 白名单组件/动效源码浅克隆到 `~/.config/shipgate/kits/frontend/` 并生成 `INDEX.md`；GSAP、Aceternity UI、three.js、Semi Design 与灵感素材只做开发链接。它不进入 `install --yes` 默认路径、不参与 `--strict` 门禁、不改变四道闸格局；路由 skill 为 `shipgate-frontend-kit`。
 - 所有引擎安装/更新前都会先跑本地网络探测（`shipgate engines probe`），在直连与国内镜像之间择优并保留全量兜底链。
 
 ## spec 闸细节

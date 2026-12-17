@@ -39,7 +39,7 @@ bin/shipgate.mjs ─► src/cli.mjs（解析 argv、加载配置、分发）
 
 ## 3.5 技能包
 
-`skills/` 是随包分发的 33 个开发 skill（27 个全周期与运维 + 6 个闸用法与 Midscene 路由），`commands/` 24 个 slash command，`agents/` 2 个 subagent。安装时按 harness 能力落到对应目录（见 `docs/HARNESS.md`），清单从磁盘扫描而来，新增 skill 不需要改代码。
+`skills/` 是随包分发的 34 个开发 skill（27 个全周期与运维 + 7 个闸用法、Midscene 与前端参考库路由），`commands/` 24 个 slash command，`agents/` 2 个 subagent。安装时按 harness 能力落到对应目录（见 `docs/HARNESS.md`），清单从磁盘扫描而来，新增 skill 不需要改代码。
 
 自定义 harness 从 `~/.config/shipgate/config.json` 的 `custom` 读取，不改代码就能接新 agent。
 
@@ -49,6 +49,7 @@ bin/shipgate.mjs ─► src/cli.mjs（解析 argv、加载配置、分发）
 - `midscene.mjs`：Midscene 必选引擎管理。托管浅克隆官方轻量技能库 `web-infra-dev/midscene-skills` 到 `~/.config/shipgate/engines/midscene-skills`（临时目录原子切换，脏目录拒绝覆盖），通过 npm 全局安装 `@midscene/web` 与 `@midscene/cli`，并做 Node 版本兼容、本机浏览器探测、模型环境变量存在性检查（不回显值）与日级上游更新提醒。ShipGate 仓库不搬运 Midscene / midscene-skills 源码。
 - `midscene-bridge.mjs`：本地智能体模型网关自动桥接。按「显式 `MIDSCENE_MODEL_*` → `shipgate` 配置 `engines.midsceneModel` → `OPENAI_*` / `DEEPSEEK_*` → 活跃智能体优先的 `pi` / `dsh` / `opencode` / `codex` / `kimi` / `claude` 本地配置」解析网关；自动推导 `MIDSCENE_MODEL_FAMILY`（未命中已知家族则省略）、保护 `openai-responses` 仅用于 GPT-5/6，密钥只留在内存中注入子进程 `env`，所有诊断/JSON 输出经 `sanitizeBridgeResult` 剥离密钥。
 - `src/commands/midscene.mjs`：`shipgate midscene bridge|verify|web|cli|<subcmd>` 零配置直调；子命令后参数原样透传到 `midscene-web` / `midscene`（`runInherited` 兼容 Windows `.cmd` 垫片与交互式输出）。
+- `frontend-kit.mjs`（可选前端参考库）与 `src/commands/kits.mjs`：`shipgate kits status|install|update` 与 `shipgate install --with-frontend-kit`。部署时按 MIT 白名单浅克隆（大 monorepo 用 sparse checkout，镜像 fallback、临时目录原子切换、脏目录拒绝覆盖）`shadcn-ui`、`magicui`、`motion`、`lenis`、`animejs`、`antv-infographic`、`inspira-ui` 到 `~/.config/shipgate/kits/frontend/` 并生成 `INDEX.md`；GSAP、Aceternity UI、three.js、Semi Design、灵感与素材站只登记为开发链接（不克隆）。未进入 `install --yes` 默认路径，也不参与 `engines status --strict` 必选门禁。路由 skill 为 `shipgate-frontend-kit`。
 
 ## 3. 渲染层（`src/inject/`）
 
@@ -67,6 +68,7 @@ bin/shipgate.mjs ─► src/cli.mjs（解析 argv、加载配置、分发）
 | `~/.cache/shipgate/last-update-check` | 每日一次更新检查的日期戳 |
 | `~/.cache/shipgate/last-midscene-update-check.json` | Midscene 技能库上游更新检查缓存 |
 | `~/.config/shipgate/engines/midscene-skills` | 托管的官方 Midscene Agent Skills（`web-infra-dev/midscene-skills` 浅克隆） |
+| `~/.config/shipgate/kits/frontend` | 可选前端参考库：MIT 白名单源码浅克隆 + `INDEX.md` 开发链接索引（不随 ShipGate 仓库分发） |
 | `<repo>/.shipgate/config.json` | 项目级覆盖（阈值、spec 目录、scope） |
 
 ## 零依赖
