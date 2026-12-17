@@ -12,4 +12,5 @@
 
 ## 最终 CI 回执
 
-- 待 M6 终提交推送后由 GitHub Actions `ci.yml` 运行结果回填（见本文件末尾追加记录）。
+- 最终提交：`36fa64e`（`docs(chg): 补记前端参考库可选部署 0.7.0 发布与本机实测`）· push `main`
+- GitHub Actions `ci.yml` run `50014451477`（`main` @ `36fa64e`）：`completed / success`；jobs：`quality`、`verify (20)`、`verify (22)`、`verify (24)` 全部 `success`。

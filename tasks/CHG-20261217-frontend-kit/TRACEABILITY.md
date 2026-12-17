@@ -46,7 +46,7 @@
 | AC-10 | GitHub Actions `ci.yml`（main HEAD `19649f1`） | run `50012970591`：`completed / success`；`quality`、`verify (20)`、`verify (22)`、`verify (24)` 全部 `success` | 2026-12-17 |
 | AC-11 | GitHub Actions `release.yml`（tag `v0.7.0`）+ `npm view shipgate-cli@0.7.0` + tarball | run `50012978095`：`completed / success`；`verify`、`publish` 全部 `success`；`npm view` → `0.7.0` / shasum `1978858b95a78c9bafa41c59c04f989c7c873020`；tarball 179 files 含 `src/lib/frontend-kit.mjs`、`src/commands/kits.mjs`、`skills/shipgate-frontend-kit/SKILL.md`、`references/material-links.md`，禁含目录 0 | 2026-12-17 |
 | AC-12 | 本机 `shipgate --version`、`shipgate kits install frontend`、`kits status`、`install --yes`、`doctor`、`engines status --strict`、Antigravity 字节数 | `shipgate --version` = `0.7.0`；`shipgate kits install frontend` `EXIT=0`：7 个 MIT 库全部就绪（shadcn-ui `a934a52d24`、magicui `6874efdc42`、motion `95c12c662d`、lenis `88a1932a75`、animejs `271ec67879`、antv-infographic `5e456896e2`、inspira-ui `cc384ec9d2`），`INDEX.md` 生成（7 源码库 + 12 开发链接），磁盘占用 1.2M–33M 合计约 80M；`kits status --json` `ok=true, libCount=7, missing=[], links=12`；`install --yes` `EXIT=0` 全部受管 harness 34/34 + 注入 v7；`doctor` `EXIT=0`，14 个 harness 产物一致 + `前端参考库 7/7`；`engines status --strict` `EXIT=0`；`~/.gemini/GEMINI.md` 22,354 字节 < 24,000，含 v7 无 v6 | 2026-12-17 |
-| AC-13 | `TRACEABILITY.md` 回填 + 最终提交推送 + 最终 CI 全绿 + 产物清理 | 本表与 evidence 已按实测回填；临时打包目录与日志已清理；最终提交推送后 `ci.yml` 结果见验收回执 | 2026-12-17 |
+| AC-13 | `TRACEABILITY.md` 回填 + 最终提交推送 + 最终 CI 全绿 + 产物清理 | 本表与 evidence 已按实测回填（提交 `36fa64e`）；临时打包目录与日志已清理；最终提交推送后 `ci.yml` run `50014451477` `completed / success`（quality + verify 20/22/24 全 success） | 2026-12-17 |
 
 ---
 
