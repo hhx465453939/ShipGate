@@ -48,11 +48,13 @@ export const DEFAULTS = {
     npmRegistries: [],
     pypiMirrors: [],
   },
+  // 可选前端参考库（部署时浅克隆到 kits/frontend；不参与 install --yes 默认路径）。
+  kits: { frontendDir: null },
   // Loop Engine：进程外续航。价格缺失时金额预算会被拒绝而不是猜。
   loop: { harness: null, fallbackHarness: 'claude', compactEvery: 10, roundTimeout: '30m', pricePerMTok: null },
 };
 
-const DEEP_KEYS = ['quality', 'spec', 'security', 'update', 'engines', 'network', 'loop', 'custom'];
+const DEEP_KEYS = ['quality', 'spec', 'security', 'update', 'engines', 'network', 'kits', 'loop', 'custom'];
 
 export function mergeConfig(base, over) {
   const out = { ...base, ...over };
