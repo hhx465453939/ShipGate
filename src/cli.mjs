@@ -10,6 +10,7 @@ import { factsCommand } from './commands/facts.mjs';
 import { statsCommand } from './commands/stats.mjs';
 import { enginesCommand } from './commands/engines.mjs';
 import { midsceneCommand } from './commands/midscene.mjs';
+import { kitsCommand } from './commands/kits.mjs';
 
 const COMMANDS = {
   doctor,
@@ -22,6 +23,7 @@ const COMMANDS = {
   update,
   engines: enginesCommand,
   midscene: midsceneCommand,
+  kits: kitsCommand,
   policy: policyCommand,
   loop: loopCommand,
   context: contextCommand,
@@ -72,6 +74,7 @@ ${c.bold('部署（最常用）')}
   shipgate install --hooks            为所选 harness 装 aislop per-edit 钩子（含 pi/dsh/antigravity）
   shipgate install --skip-midscene    跳过默认部署的 Midscene 必选引擎（离线/受限环境可用）
   shipgate install --with-cbh         部署时一并预装 Claude-BugHunter 源码与 cbh CLI（含国内镜像 fallback）
+  shipgate install --with-frontend-kit  部署时一并部署可选前端参考库（MIT 白名单源码 + 素材开发链接）
   shipgate install --dry-run          只看将写什么
   shipgate install --with-goal-mode   额外装 pi 续跑扩展（与 --with-auto-continue 二选一）
   shipgate doctor                     体检：skills / commands / agents / 门控 / 遗留门控 / 引擎与上游更新
@@ -83,6 +86,11 @@ ${c.bold('引擎管理（aislop / Midscene 必选 · Claude-BugHunter 可选）'
   shipgate engines install midscene   部署官方 midscene-skills 与 @midscene/web & @midscene/cli
   shipgate engines install cbh        预装 Claude-BugHunter 源码与 cbh CLI（自动走 GitHub + 国内镜像 fallback）
   shipgate engines update midscene|cbh|aislop|all
+
+${c.bold('前端参考库（可选部署：MIT 白名单源码浅克隆 + 素材开发链接）')}
+  shipgate kits status [--json]       查看前端参考库状态（纯本地、不联网）
+  shipgate kits install [frontend|<id>...]  部署 MIT 白名单前端参考库并生成 INDEX.md
+  shipgate kits update [frontend|<id>...]   更新已托管源码库（脏目录拒绝覆盖）
 
 ${c.bold('Midscene 零配置桥接（自动复用本机智能体模型网关，密钥仅内存注入）')}
   shipgate midscene                    查看桥接命令帮助

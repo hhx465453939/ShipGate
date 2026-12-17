@@ -22,6 +22,7 @@ import {
   syncMidsceneSkills,
 } from '../lib/midscene.mjs';
 import { probeNetworkEnv } from '../lib/network.mjs';
+import { FRONTEND_LINKS, resolveFrontendKitSource, syncFrontendKit } from '../lib/frontend-kit.mjs';
 import { ruleFileFindings, runShipGate } from '../gates/ship.mjs';
 import { run } from '../lib/exec.mjs';
 import { checkLatest, checkedToday, markChecked, selfUpdate } from '../lib/update.mjs';
@@ -313,6 +314,7 @@ export async function doctor(ctx) {
     browser: detectBrowserBinary(),
     model: checkMidsceneModelState({ cfg: ctx.cfg, env: process.env }),
   };
+  const frontendKit = resolveFrontendKitSource(ctx.cfg);
   const rows = [];
 
   for (const harness of harnesses) {
@@ -333,7 +335,7 @@ export async function doctor(ctx) {
   if (ctx.flags.json) {
     log.plain(
       JSON.stringify(
-        { version: VERSION, node: process.version, skillCount: listSkillNames().length, harnesses: rows, engines, midsceneSource, midsceneEnv },
+        { version: VERSION, node: process.version, skillCount: listSkillNames().length, harnesses: rows, engines, midsceneSource, midsceneEnv, frontendKit },
         null,
         2,
       ),
@@ -405,6 +407,11 @@ export async function doctor(ctx) {
     log.info(`  ${c.dim(`路径 ${py.path}（需要 GLIBC ≥ 2.34，本机 ${py.glibc}）`)}`);
     log.info(`  ${c.dim('它会让 ruff 输出为空，quality 闸因此报“引擎错误”——那是环境问题，不是代码问题')}`);
     log.info(`  chmod a-x "${py.path}"   ${c.dim('# 去掉可执行位，aislop 回退到 PATH 上的 ruff')}`);
+  }
+  if (frontendKit.exists) {
+    log.ok(`前端参考库（可选）${frontendKit.libCount}/${frontendKit.libs.length} 个源码库 ${c.dim(frontendKit.managedDir)}`);
+  } else {
+    log.info(`  ${c.dim('前端参考库（可选）未安装 → shipgate kits install frontend')}`);
   }
 
   const nodeMajor = Number.parseInt(process.version.slice(1), 10);
@@ -634,6 +641,24 @@ export async function install(ctx) {
     );
   } else {
     await deployMidscene(ctx, getNetwork);
+  }
+
+  if (ctx.flags['with-frontend-kit']) {
+    if (dryRun) {
+      log.info(
+        c.dim('--with-frontend-kit（dry-run）：将按 MIT 白名单把前端参考库浅克隆到 ~/.config/shipgate/kits/frontend 并生成 INDEX.md（素材/受限资源只做开发链接）'),
+      );
+    } else {
+      log.step('部署可选前端参考库（MIT 白名单浅克隆 + INDEX.md）');
+      const net = await getNetwork();
+      const kit = syncFrontendKit({ cfg: ctx.cfg, network: net });
+      if (kit.ok) {
+        log.ok(`前端参考库已就绪：${kit.dir}（${kit.results.length} 个源码库 + ${FRONTEND_LINKS.length} 条开发链接）`);
+      } else {
+        log.warn(`前端参考库部署未完成：${(kit.errors ?? []).join('；')}`);
+        log.info('  网络恢复后重试：shipgate kits install frontend');
+      }
+    }
   }
 
   if (ctx.flags['with-cbh']) {
