@@ -26,6 +26,7 @@
 
 <p>
   <a href="#agent-first-deployment">Quick Start</a> &nbsp;/&nbsp;
+  <a href="#capability-map">Capability Map</a> &nbsp;/&nbsp;
   <a href="#the-four-gates">Four Gates</a> &nbsp;/&nbsp;
   <a href="#dual-mode-security-midscene--resilient-engine-management">Security, Midscene &amp; engines</a> &nbsp;/&nbsp;
   <a href="#harness-matrix--gate-tiering">16 Harnesses</a> &nbsp;/&nbsp;
@@ -53,6 +54,22 @@ ShipGate consolidates the entire delivery pipeline into **one deterministic, zer
 ```
 
 > **Exit code is the verdict.** `0` pass · `1` gate blocked · `2` usage / missing scope · `3` environment or engine missing. No silent passes. No fake greens.
+
+---
+
+## Capability Map
+
+| Capability | What it does | Entry point |
+|---|---|---|
+| **Contract gate** | Requires `PRD` + `SPEC` + `TRACEABILITY` before non-trivial edits and rejects `draft` or missing acceptance criteria | `shipgate spec check` |
+| **Quality gate** | Scores changes with `aislop` and blocks scores below threshold, error findings, or unrunnable engines | `shipgate quality [--changes\|--staged]` |
+| **Security (daily)** | Local static scan for keys, tokens, credential URLs, and injection/XSS/eval issues — zero outbound packets | `shipgate security [--changes\|--staged]` |
+| **Security (authorized pentest)** | Written-scope-only red-team workflow backed by `cbh` and 85 local `hunt-*` skills | `shipgate security --scope <scope.md>` |
+| **Visual E2E** | Real-browser UI verification through `Midscene` with zero-config model gateway bridging | `shipgate midscene verify` · `act` / `assert` / `take_screenshot` |
+| **Frontend reference kit (optional)** | Deploys 7 MIT-licensed component/motion source libraries plus 12 material links for on-demand agent reading | `shipgate kits install frontend` |
+| **GitHub org security governance** | Ships `github-org-security-ops` with read-only org audits, package-aware P0/P1/P2 checks, outside-collaborator vs secret-Team guidance, and dry-run-first hardening scripts | `python scripts/audit_github_orgs.py --org <ORG> --deep` |
+| **Multi-harness fleet deployment** | Syncs 35 skills, commands, agents, managed blocks, hooks, and drift checks across 16 built-in harnesses | `shipgate install --yes --hooks` → `shipgate doctor` |
+| **Overnight loop & memory** | Resumable out-of-process rounds with 3-file memory layers (`STATE`/`FACTS`/`LOG`) and a hard 4 KB per-round injection ceiling | `shipgate loop --task TASK.md --overnight` |
 
 ---
 
@@ -152,6 +169,13 @@ ShipGate keeps **daily secure coding** and **authorized external red-teaming** c
 - **MIT source whitelist, cloned at deploy time** — `shadcn-ui`, `magicui`, `motion`, `lenis`, `animejs`, `antv-infographic`, `inspira-ui` are shallow-cloned (sparse checkout for large monorepos, GitHub mirror fallback, atomic temp-dir, dirty-checkout refusal) into `~/.config/shipgate/kits/frontend/` together with a generated `INDEX.md`. No third-party source is vendored into the ShipGate repo.
 - **Development links only, never cloned** — GSAP (custom free license), Aceternity UI (no public repo, no template resale), three.js (huge repo), Semi Design (custom license), 21st.dev/magic-mcp, CSS-Inspiration, Codrops, CodePen, Awwwards, godly.website, LottieFiles, and three.js Journey are registered as links in the skill references and `INDEX.md`.
 - **Routing skill** — `shipgate-frontend-kit` anchors on video-project frontend/UI/motion work, points agents at `~/.config/shipgate/kits/frontend/INDEX.md` for on-demand reading, and ships selection matrix, motion recipes, and material links under `references/`.
+
+### GitHub Organization Security Governance — Bundled Skill `github-org-security-ops`
+
+- **Shipped in the package (35th skill)** — available in every managed harness after `shipgate install`, with `SKILL.md`, `references/baseline-checklist.md`, and two standard-library Python scripts; no extra engine or network service is required. Commands below run from the skill directory.
+- **Read-only audit first** — `python scripts/audit_github_orgs.py [--org <ORG> [--deep]] [--json] [--strict]` scans organizations where the caller is an admin and checks `default_repository_permission`, fork/visibility/deletion/team privileges, private-repo direct collaborators, and external Team visibility against P0/P1/P2 baselines. The check is package-aware: GitHub Free/Team does not falsely flag the Enterprise-only `members_can_invite_outside_collaborators` switch.
+- **Dry-run-first hardening** — `python scripts/harden_github_org.py --org <ORG> [--team <slug>]` previews API changes by default and writes only with `--apply`; read-only web switches are reported with direct links instead of being silently skipped.
+- **Decision matrix & SOP** — covers Outside Collaborator vs `default_repository_permission=none` + secret Team for external partners, 2FA pre-checks, graduation/offboarding removal, and redlines (no writes without explicit user confirmation; no real org/member/repo names in shared docs).
 
 **Local network probe first**: every engine install/update runs a short concurrent probe (`shipgate engines probe`) across GitHub / npm / PyPI direct and China mirrors, picks the fastest healthy source, and keeps the full fallback chain (respecting proxy env vars without ever echoing their values).
 

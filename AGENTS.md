@@ -6,7 +6,7 @@
 
 ShipGate = 代码出厂前的闸链。四道闸：`spec`（契约）、`quality`（AI slop）、`security`（授权范围内的安全审计）、`ship`（把 skills/注入/硬门控装到各个 harness）。
 
-目录地图：`bin/` CLI 入口 · `src/gates/` 闸判据 · `src/loop/` 进程外续航与记忆层 · `src/harness/` 适配 · `src/inject/` 托管区块 · `src/lib/` 零依赖工具 · `skills/` 随包分发的 33 个 skill · `commands/` 24 个 slash command · `agents/` 2 个 subagent · `assets/gates/` vendored 硬门控 · `scripts/migrate-skillpack.mjs` 技能包迁移 · `docs/` · `test/`。
+目录地图：`bin/` CLI 入口 · `src/gates/` 闸判据 · `src/loop/` 进程外续航与记忆层 · `src/harness/` 适配 · `src/inject/` 托管区块 · `src/lib/` 零依赖工具 · `skills/` 随包分发的 35 个 skill · `commands/` 24 个 slash command · `agents/` 2 个 subagent · `assets/gates/` vendored 硬门控 · `scripts/migrate-skillpack.mjs` 技能包迁移 · `docs/` · `test/`。
 
 多 agent 装了什么、配置在哪、怎么验证「真读到了」：见 `skills/agent-fleet-ops`（本机档案在它的 `references/host-profile.md`）。
 
@@ -23,6 +23,11 @@ ShipGate = 代码出厂前的闸链。四道闸：`spec`（契约）、`quality`
    node bin/shipgate.mjs spec check
    ```
 4. 把 TRACEABILITY 的"验收执行记录"逐条填成实测结果，不许预先勾选。
+
+## 文档同步约定
+
+- 每次合入、链接或接入新的开发相关能力（引擎、外部项目、随包 skill、参考库）时，同步更新 `README.md` 与 `README.zh-CN.md`：在能力总览和对应小节写清「能做什么、怎么调用、上游或托管链接」，并保持双语一致；只把名字加进技能清单或计数不算完成。
+- 同步受影响的一致性锚点（技能数、托管区块版本、`docs/`、对应 skill、发布校验清单），并跑完 `改代码前必须做` 的全部校验。
 
 ## 硬约束
 

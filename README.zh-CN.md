@@ -26,6 +26,7 @@
 
 <p>
   <a href="#agent-first-一键部署">快速开始</a> &nbsp;/&nbsp;
+  <a href="#能力总览">能力总览</a> &nbsp;/&nbsp;
   <a href="#四道闸">四道闸</a> &nbsp;/&nbsp;
   <a href="#安全闸双模式midscene-与稳健引擎托管">安全、Midscene 与引擎</a> &nbsp;/&nbsp;
   <a href="#harness-矩阵与门控分级">16 大 Harness</a> &nbsp;/&nbsp;
@@ -53,6 +54,22 @@ ShipGate 把整个交付流水线收束成**一条轻量、确定性、零运行
 ```
 
 > **退出码即唯一结论。** `0` 通过 · `1` 闸拦下 · `2` 用法错/缺授权范围 · `3` 环境或引擎缺失。**不静默放行，不造假绿。**
+
+---
+
+## 能力总览
+
+| 能力 | 能做什么 | 入口 |
+|---|---|---|
+| **契约闸** | 任何非琐碎改动前要求 `PRD` + `SPEC` + `TRACEABILITY` 三件套，拦住 `draft` 或缺验收判据 | `shipgate spec check` |
+| **质量闸** | 用 `aislop` 给改动打分，拦住低于阈值、error 级发现或引擎不可用 | `shipgate quality [--changes\|--staged]` |
+| **日常安全审计** | 本地静态扫描私钥、Token、含密码连接串与注入/XSS/eval 风险，零外发包 | `shipgate security [--changes\|--staged]` |
+| **授权外打渗透** | 必须有书面 `--scope` 的专项模式，由 `cbh` 与本机 85 个 `hunt-*` skill 支撑 | `shipgate security --scope <scope.md>` |
+| **视觉 E2E** | 通过 `Midscene` 做真浏览器 UI 验收，自动桥接本机模型网关 | `shipgate midscene verify` · `act` / `assert` / `take_screenshot` |
+| **前端参考库（可选）** | 部署 7 个 MIT 组件/动效源码库与 12 条素材开发链接，供 agent 按需读取 | `shipgate kits install frontend` |
+| **GitHub 组织安全治理** | 随包提供 `github-org-security-ops`：只读组织审计、套餐感知 P0/P1/P2 检查、外部合作方隔离指引、默认 dry-run 的加固脚本 | `python scripts/audit_github_orgs.py --org <ORG> --deep` |
+| **多 Harness 统一部署** | 在 16 个内置 harness 间同步 35 个 skill、命令、子代理、托管区块、钩子与漂移检查 | `shipgate install --yes --hooks` → `shipgate doctor` |
+| **彻夜续航与记忆** | 可续跑的进程外轮次，三层记忆文件（`STATE`/`FACTS`/`LOG`）与每轮 4 KB 注入硬上限 | `shipgate loop --task TASK.md --overnight` |
 
 ---
 
@@ -152,6 +169,13 @@ ShipGate 把**日常代码安全开发**与**外打渗透专项任务**清晰分
 - **MIT 白名单源码，部署时浅克隆** — `shadcn-ui`、`magicui`、`motion`、`lenis`、`animejs`、`antv-infographic`、`inspira-ui` 浅克隆（大 monorepo 用 sparse checkout、GitHub 镜像 fallback、临时目录原子落盘、脏目录拒绝覆盖）到 `~/.config/shipgate/kits/frontend/` 并生成 `INDEX.md`；ShipGate 仓库不搬运第三方源码。
 - **素材与受限资源只做开发链接** — GSAP（自定义免费许可）、Aceternity UI（无公开仓库/禁模板转售）、three.js（超大仓）、Semi Design（自定义许可）、21st.dev/magic-mcp、CSS-Inspiration、Codrops、CodePen、Awwwards、godly.website、LottieFiles、three.js Journey 只登记在路由 skill 与 `INDEX.md` 的开发链接里，绝不克隆源码。
 - **路由技能** — `shipgate-frontend-kit` 以视频项目前端/UI/动效为路由定位，指引按需读取 `~/.config/shipgate/kits/frontend/INDEX.md`，并附带选型矩阵、动效咒语与素材库开发链接（`references/`）。
+
+### GitHub 组织安全治理 — 随包技能 `github-org-security-ops`
+
+- **随包分发（第 35 个 skill）** — 运行 `shipgate install` 后每个受管 harness 都能获得 `SKILL.md`、`references/baseline-checklist.md` 与两个纯标准库 Python 脚本；不需要额外引擎或网络服务。以下命令均在技能目录内执行。
+- **先只读审计** — `python scripts/audit_github_orgs.py [--org <ORG> [--deep]] [--json] [--strict]` 扫描当前账号作为管理员的组织，按 P0/P1/P2 基线检查 `default_repository_permission`、Fork/可见性/删除/建 Team 权限、私有仓直授协作者与外部 Team 可见性。检查是套餐感知的：GitHub Free/Team 不会把 Enterprise 专属的 `members_can_invite_outside_collaborators` 误报为 P1。
+- **默认 dry-run 的加固脚本** — `python scripts/harden_github_org.py --org <ORG> [--team <slug>]` 默认只预览 API 变更，只有显式传 `--apply` 才写入；只能网页关闭的开关会给出直达链接而不是静默跳过。
+- **决策矩阵与 SOP** — 覆盖外部合作方选 Outside Collaborator 还是 `default_repository_permission=none` + secret Team、2FA 强制前核查、毕业/离职清退，以及红线约束（未经用户明确确认绝不写入；共享文档不写真实组织/成员/私有仓库名）。
 
 **本地网络前置探测**：所有引擎安装/更新前先运行 `shipgate engines probe`，并发探测 GitHub / npm / PyPI 的直连与国内镜像，择优主源并保留完整 fallback 链（只感知代理环境变量名，绝不回显其值）。
 
